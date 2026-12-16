@@ -32,6 +32,8 @@ Database__Provider=SqlServer Database__InitializeSchema=true \
 
 La inicialización aplica las migraciones EF y el seed idempotente en esa base. El frontend puede apuntar a esta API con `npm start -- --configuration demo --host 127.0.0.1 --port 4301` desde `../frontend`. No habilites `Auth__DevelopmentIssuerEnabled` fuera de Development/Test.
 
+Para la variante Docker completamente aislada desde la raíz del repositorio, usa `docker-compose.auth-demo.yml`. Publica la API en `http://127.0.0.1:5066`, usa SQL Server en `127.0.0.1:1434`, habilita el emisor sintético solo en `Development` y migra exclusivamente `SupportTicketsAuthDemo_20261216`. El frontend correspondiente queda en `http://127.0.0.1:4302/login`.
+
 ## Endpoints
 
 `GET /api/tickets?status=Open&priority=High&q=printer&page=1&pageSize=20`, `GET/POST/PUT /api/tickets/{id}` (POST en `/api/tickets`), `PATCH /api/tickets/{id}/status`, y `GET/POST /api/tickets/{id}/comments`.

@@ -99,6 +99,25 @@ docker compose -f docker-compose.sqlite.yml up -d --build
 
 No ejecutes ambos Compose simultáneamente porque publican los mismos puertos. El archivo `docker-compose.sqlite.yml` usa `Database__InitializeSchema=false` para no migrar automáticamente el volumen SQLite histórico. Ninguna opción elimina o recrea el volumen existente.
 
+### Demo Docker aislada de autenticación
+
+La demo Docker usa un proyecto Compose, red, volumen, SQL Server y base separados de la configuración habitual. No apunta a `SupportTicketsApp` ni `EdenredTest`:
+
+```bash
+read -r -s MSSQL_SA_PASSWORD
+export MSSQL_SA_PASSWORD
+export JWT_SIGNING_KEY="${JWT_SIGNING_KEY:-$(openssl rand -base64 48)}"
+docker compose -f docker-compose.auth-demo.yml up -d --build
+```
+
+La contraseña debe definirse de forma segura en la terminal y no debe copiarse literalmente desde este ejemplo. La demo aplica las migraciones únicamente a `SupportTicketsAuthDemo_20261216` y publica:
+
+- Frontend: `http://127.0.0.1:4302/login`
+- API/Swagger: `http://127.0.0.1:5066/swagger`
+- SQL Server de demo: `127.0.0.1:1434`
+
+El frontend Docker compila `frontend/src/environments/environment.docker-demo.ts`, por lo que el navegador llama a `127.0.0.1:5066`; no usa el nombre interno `backend`. En la pantalla de acceso selecciona `Agente` o `Supervisor`. Para detener solo esta demo, conserva el volumen ejecutando `MSSQL_SA_PASSWORD=unused JWT_SIGNING_KEY=unused docker compose -f docker-compose.auth-demo.yml down`; no añadas `--volumes` si quieres conservar sus datos.
+
 La cadena de conexión SQL Server usa `Encrypt=True;TrustServerCertificate=True` solo para desarrollo local con el certificado no confiable del contenedor. En producción debe usarse un certificado validado y `TrustServerCertificate=False`. Las variables de entorno pueden quedar visibles en metadatos del contenedor; para producción deben sustituirse por Docker Secrets o un gestor de secretos.
 
 ## Estructura
