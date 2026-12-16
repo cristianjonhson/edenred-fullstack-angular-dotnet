@@ -1,0 +1,43 @@
+using System.Text.Json.Serialization;
+
+using Microsoft.EntityFrameworkCore;
+using SupportTickets.Api;
+using SupportTickets.Application;
+using SupportTickets.Infrastructure;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
+builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddScoped<ITicketService, TicketService>();
+var origins = builder.Configuration.GetSection("Cors:Origins").GetChildren()
+    .Select(section => section.Value)
+    .Where(value => !string.IsNullOrWhiteSpace(value))
+    .Cast<string>()
+    .ToArray();
+if (origins.Length == 0)
+    throw new InvalidOperationException("Cors:Origins must contain at least one allowed origin.");
+builder.Services.AddCors(options => options.AddPolicy(ApiConstants.CorsPolicy, policy =>
+{
+    policy.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod();
+}));
+
+var app = builder.Build();
+app.UseMiddleware<ExceptionMiddleware>();
+app.UseSwagger();
+app.UseSwaggerUI();
+app.UseCors(ApiConstants.CorsPolicy);
+app.MapControllers();
+using (var scope = app.Services.CreateScope())
+{
+    var initializeSchema = builder.Configuration.GetValue("Database:InitializeSchema", true);
+    await SeedData.InitializeAsync(
+        scope.ServiceProvider.GetRequiredService<TicketsDbContext>(),
+        initializeSchema);
+}
+app.Run();
+
+public partial class Program { }
