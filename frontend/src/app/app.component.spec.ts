@@ -5,7 +5,9 @@ import { AppComponent } from "./app.component";
 
 describe("AppComponent", () => {
   it("creates the application shell", async () => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideRouter([])] });
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideRouter([])],
+    });
     const fixture = TestBed.createComponent(AppComponent);
 
     await fixture.whenStable();

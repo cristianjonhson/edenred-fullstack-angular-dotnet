@@ -8,7 +8,9 @@ import { RouterLink } from "@angular/router";
     <section class="auth-card panel">
       <span class="eyebrow">403 · ACCESO DENEGADO</span>
       <h2>Este perfil no tiene ese permiso.</h2>
-      <p class="muted">La API rechazó la operación y no se modificó ningún dato.</p>
+      <p class="muted">
+        La API rechazó la operación y no se modificó ningún dato.
+      </p>
       <a class="button secondary" routerLink="/">Volver al listado</a>
     </section>
   `,

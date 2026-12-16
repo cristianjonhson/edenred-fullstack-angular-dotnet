@@ -10,11 +10,26 @@ import { AuthService } from "../../core/auth.service";
     <section class="auth-card panel">
       <span class="eyebrow">ACCESO LOCAL DE DESARROLLO</span>
       <h2>Entra al centro de soporte</h2>
-      <p class="muted">Selecciona un perfil sintético. El emisor local solo está disponible en Development/Test.</p>
+      <p class="muted">
+        Selecciona un perfil sintético. El emisor local solo está disponible en
+        Development/Test.
+      </p>
       <p class="notice error" *ngIf="error">No fue posible iniciar sesión.</p>
       <div class="auth-options">
-        <button class="button primary" (click)="login('agent')" [disabled]="loading">Agente</button>
-        <button class="button secondary" (click)="login('supervisor')" [disabled]="loading">Supervisor</button>
+        <button
+          class="button primary"
+          (click)="login('agent')"
+          [disabled]="loading"
+        >
+          Agente
+        </button>
+        <button
+          class="button secondary"
+          (click)="login('supervisor')"
+          [disabled]="loading"
+        >
+          Supervisor
+        </button>
       </div>
     </section>
   `,

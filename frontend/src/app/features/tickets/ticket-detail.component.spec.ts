@@ -63,8 +63,12 @@ describe("TicketDetailComponent", () => {
   });
 
   it("renders the ticket and existing comments", () => {
-    expect(fixture.nativeElement.textContent).toContain("Portal access failure");
-    expect(fixture.nativeElement.textContent).toContain("Access logs were requested.");
+    expect(fixture.nativeElement.textContent).toContain(
+      "Portal access failure",
+    );
+    expect(fixture.nativeElement.textContent).toContain(
+      "Access logs were requested.",
+    );
   });
 
   it("shows the restriction message to Agent", () => {
@@ -93,11 +97,16 @@ describe("TicketDetailComponent", () => {
   });
 
   it("adds a valid comment through the service", () => {
-    fixture.componentInstance.commentForm.setValue({ text: "More information." });
+    fixture.componentInstance.commentForm.setValue({
+      text: "More information.",
+    });
 
     fixture.componentInstance.add();
 
-    expect(api.addComment).toHaveBeenCalledWith("ticket-1", "More information.");
+    expect(api.addComment).toHaveBeenCalledWith(
+      "ticket-1",
+      "More information.",
+    );
     expect(fixture.componentInstance.comments.length).toBe(2);
   });
 

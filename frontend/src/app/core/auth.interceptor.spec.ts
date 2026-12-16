@@ -1,6 +1,13 @@
 import { TestBed } from "@angular/core/testing";
-import { HttpClient, provideHttpClient, withInterceptors } from "@angular/common/http";
-import { HttpTestingController, provideHttpClientTesting } from "@angular/common/http/testing";
+import {
+  HttpClient,
+  provideHttpClient,
+  withInterceptors,
+} from "@angular/common/http";
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+} from "@angular/common/http/testing";
 import { provideRouter, Router } from "@angular/router";
 import { AuthService } from "./auth.service";
 import { authInterceptor } from "./auth.interceptor";
@@ -29,8 +36,15 @@ describe("authInterceptor", () => {
 
   function authenticate() {
     auth.login("agent").subscribe();
-    controller.expectOne((request) => request.url.endsWith("/api/auth/development-token"))
-      .flush({ accessToken: "test-token", tokenType: "Bearer", expiresIn: 3600 });
+    controller
+      .expectOne((request) =>
+        request.url.endsWith("/api/auth/development-token"),
+      )
+      .flush({
+        accessToken: "test-token",
+        tokenType: "Bearer",
+        expiresIn: 3600,
+      });
   }
 
   it("adds the validated session token as Bearer", () => {
@@ -38,7 +52,9 @@ describe("authInterceptor", () => {
     http.get("/api/tickets").subscribe();
 
     const request = controller.expectOne("/api/tickets");
-    expect(request.request.headers.get("Authorization")).toBe("Bearer test-token");
+    expect(request.request.headers.get("Authorization")).toBe(
+      "Bearer test-token",
+    );
     request.flush({});
   });
 
@@ -46,7 +62,9 @@ describe("authInterceptor", () => {
     authenticate();
     http.get("/api/tickets").subscribe({ error: () => undefined });
 
-    controller.expectOne("/api/tickets").flush({}, { status: 401, statusText: "Unauthorized" });
+    controller
+      .expectOne("/api/tickets")
+      .flush({}, { status: 401, statusText: "Unauthorized" });
 
     expect(auth.token()).toBeNull();
   });
@@ -56,7 +74,9 @@ describe("authInterceptor", () => {
     spyOn(router, "navigateByUrl").and.returnValue(Promise.resolve(true));
     http.get("/api/tickets").subscribe({ error: () => undefined });
 
-    controller.expectOne("/api/tickets").flush({}, { status: 403, statusText: "Forbidden" });
+    controller
+      .expectOne("/api/tickets")
+      .flush({}, { status: 403, statusText: "Forbidden" });
     await Promise.resolve();
 
     expect(router.navigateByUrl).toHaveBeenCalledWith("/forbidden");
@@ -64,9 +84,11 @@ describe("authInterceptor", () => {
 
   it("passes status changes to the backend, which remains authoritative", () => {
     authenticate();
-    http.patch("/api/tickets/ticket-1/status", { status: "InProgress" }).subscribe({
-      error: () => undefined,
-    });
+    http
+      .patch("/api/tickets/ticket-1/status", { status: "InProgress" })
+      .subscribe({
+        error: () => undefined,
+      });
 
     const request = controller.expectOne("/api/tickets/ticket-1/status");
     expect(request.request.method).toBe("PATCH");

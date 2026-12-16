@@ -23,12 +23,18 @@
         },
         "url": "{{baseUrl}}/api/auth/development-token"
       },
-      "event": [{
-        "listen": "test",
-        "script": {
-          "exec": ["if (pm.response.code === 200) {", "  pm.collectionVariables.set('accessToken', pm.response.json().accessToken);", "}"]
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "if (pm.response.code === 200) {",
+              "  pm.collectionVariables.set('accessToken', pm.response.json().accessToken);",
+              "}"
+            ]
+          }
         }
-      }]
+      ]
     },
     {
       "name": "Development token - supervisor",
@@ -42,18 +48,26 @@
         },
         "url": "{{baseUrl}}/api/auth/development-token"
       },
-      "event": [{
-        "listen": "test",
-        "script": {
-          "exec": ["if (pm.response.code === 200) {", "  pm.collectionVariables.set('supervisorToken', pm.response.json().accessToken);", "}"]
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "if (pm.response.code === 200) {",
+              "  pm.collectionVariables.set('supervisorToken', pm.response.json().accessToken);",
+              "}"
+            ]
+          }
         }
-      }]
+      ]
     },
     {
       "name": "List tickets",
       "request": {
         "method": "GET",
-        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+        ],
         "url": "{{baseUrl}}/api/tickets?page=1&pageSize=8"
       }
     },
@@ -61,7 +75,9 @@
       "name": "Get ticket",
       "request": {
         "method": "GET",
-        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+        ],
         "url": "{{baseUrl}}/api/tickets/{{ticketId}}"
       }
     },
@@ -130,7 +146,9 @@
       "name": "List comments",
       "request": {
         "method": "GET",
-        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+        ],
         "url": "{{baseUrl}}/api/tickets/{{ticketId}}/comments"
       }
     },

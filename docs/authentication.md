@@ -9,12 +9,12 @@
 
 ## Permisos
 
-| Operación | Agent | Supervisor |
-| --- | --- | --- |
-| Listar/ver tickets y comentarios | Sí | Sí |
-| Crear tickets y comentarios | Sí | Sí |
-| Editar campos principales | No | Sí |
-| Cambiar estado | No | Sí |
+| Operación                        | Agent | Supervisor |
+| -------------------------------- | ----- | ---------- |
+| Listar/ver tickets y comentarios | Sí    | Sí         |
+| Crear tickets y comentarios      | Sí    | Sí         |
+| Editar campos principales        | No    | Sí         |
+| Cambiar estado                   | No    | Sí         |
 
 La cabecera `X-User` dejó de ser una identidad confiable y no participa en la asignación de autores.
 

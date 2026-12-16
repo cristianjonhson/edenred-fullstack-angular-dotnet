@@ -18,7 +18,9 @@ import { AuthService } from "./core/auth.service";
             <strong>{{ user.name }}</strong>
             <span>Rol: {{ user.role }}</span>
           </div>
-          <button class="button header-button" (click)="auth.logout()">Salir</button>
+          <button class="button header-button" (click)="auth.logout()">
+            Salir
+          </button>
         </div>
       </div>
     </header>

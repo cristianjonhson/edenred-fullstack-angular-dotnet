@@ -5,8 +5,9 @@
     <p>Consulta, filtra y registra incidencias del equipo.</p>
   </div>
   <div class="metric">
-    <strong>{{ data ? data.totalItems : "—" }}</strong
-    ><span>{{ data ? "resultados encontrados" : "total no disponible" }}</span>
+    <strong>{{ data ? data.totalItems : "—" }}</strong><span>{{
+      data ? "resultados encontrados" : "total no disponible"
+    }}</span>
   </div>
 </section>
 <div class="grid-layout">
@@ -54,13 +55,13 @@
         *ngFor="let t of data.items"
         [routerLink]="['/tickets', t.id]"
         ><div>
-          <strong>{{ t.title }}</strong
-          ><small>{{ t.createdAt | date: "dd/MM/yyyy HH:mm" }}</small>
+          <strong>{{ t.title }}</strong><small>{{
+            t.createdAt | date: "dd/MM/yyyy HH:mm"
+          }}</small>
         </div>
         <span class="badge" [class]="t.priority.toLowerCase()">{{
           t.priority
-        }}</span
-        ><span class="status">{{ t.status }}</span></a
+        }}</span><span class="status">{{ t.status }}</span></a
       >
     </div>
     <div class="pagination" *ngIf="data">

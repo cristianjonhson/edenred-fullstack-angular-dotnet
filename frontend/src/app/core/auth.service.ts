@@ -26,7 +26,8 @@ export interface CurrentUser {
   role: UserRole;
 }
 
-const roleClaim = "http://schemas.microsoft.com/ws/2008/06/identity/claims/role";
+const roleClaim =
+  "http://schemas.microsoft.com/ws/2008/06/identity/claims/role";
 
 @Injectable({ providedIn: "root" })
 export class AuthService {
@@ -36,7 +37,9 @@ export class AuthService {
 
   login(profile: "agent" | "supervisor") {
     return this.http
-      .post<TokenResponse>(`${environment.apiUrl}/api/auth/development-token`, { profile })
+      .post<TokenResponse>(`${environment.apiUrl}/api/auth/development-token`, {
+        profile,
+      })
       .pipe(tap((response) => (this.accessToken = response.accessToken)));
   }
 
@@ -55,7 +58,10 @@ export class AuthService {
     try {
       const payload = token.split(".")[1];
       const normalized = payload.replace(/-/g, "+").replace(/_/g, "/");
-      const padded = normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "=");
+      const padded = normalized.padEnd(
+        Math.ceil(normalized.length / 4) * 4,
+        "=",
+      );
       const claims = JSON.parse(atob(padded)) as TokenClaims;
       const role = claims.role ?? claims[roleClaim];
       if (!role || !["Agent", "Supervisor"].includes(role)) return null;
