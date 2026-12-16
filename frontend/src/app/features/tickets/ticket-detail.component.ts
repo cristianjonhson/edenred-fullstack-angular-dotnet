@@ -12,9 +12,11 @@ import {
 } from "../../core/models";
 import { TicketsService } from "../../core/tickets.service";
 import { AuthService } from "../../core/auth.service";
+import { LoadingIndicatorComponent } from "../../shared/components/loading-indicator/loading-indicator.component";
+import { trimmedLength } from "../../shared/validators/trimmed-length.validator";
 @Component({
   standalone: true,
-  imports: [CommonModule, RouterLink, ReactiveFormsModule],
+  imports: [CommonModule, RouterLink, ReactiveFormsModule, LoadingIndicatorComponent],
   templateUrl: "./ticket-detail.component.html",
 })
 export class TicketDetailComponent {
@@ -31,8 +33,10 @@ export class TicketDetailComponent {
       "",
       [
         Validators.required,
-        Validators.minLength(TICKET_FIELD_LIMITS.commentMinLength),
-        Validators.maxLength(TICKET_FIELD_LIMITS.commentMaxLength),
+        trimmedLength(
+          TICKET_FIELD_LIMITS.commentMinLength,
+          TICKET_FIELD_LIMITS.commentMaxLength,
+        ),
       ],
     ],
   });

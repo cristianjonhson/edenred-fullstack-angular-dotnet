@@ -14,7 +14,10 @@
   <section class="panel">
     <div class="panel-heading">
       <h3>Tickets</h3>
-      <span *ngIf="loading" class="muted">Cargando...</span>
+      <app-loading-indicator
+        *ngIf="loading"
+        label="Cargando tickets..."
+      ></app-loading-indicator>
     </div>
     <form class="filters" [formGroup]="filters" (ngSubmit)="load()">
       <label

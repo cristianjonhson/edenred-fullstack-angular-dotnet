@@ -1,6 +1,9 @@
 <a class="back" routerLink="/">← Volver al listado</a>
 <p class="notice error" *ngIf="error">{{ error }}</p>
-<div *ngIf="loading" class="empty">Cargando ticket...</div>
+<app-loading-indicator
+  *ngIf="loading"
+  label="Cargando ticket..."
+></app-loading-indicator>
 <ng-container *ngIf="ticket"
   ><section class="detail-head">
     <div>
