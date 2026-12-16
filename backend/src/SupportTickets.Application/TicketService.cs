@@ -29,7 +29,7 @@ public sealed class TicketService(ITicketRepository repository, ILogger<TicketSe
         CancellationToken ct)
     {
         var user = await repository.GetOrCreateUserAsync(identity, ct);
-        var ticket = new Ticket(request.Title.Trim(), request.Description.Trim(), request.Priority, user);
+        var ticket = new Ticket(request.Title, request.Description, request.Priority, user);
         await repository.AddAsync(ticket, ct);
         await repository.SaveAsync(ct);
         logger.LogInformation("Created ticket {TicketId} by subject {Subject}", ticket.Id, identity.Subject);
@@ -42,7 +42,7 @@ public sealed class TicketService(ITicketRepository repository, ILogger<TicketSe
         CancellationToken ct)
     {
         var ticket = await Required(id, ct);
-        ticket.Update(request.Title.Trim(), request.Description.Trim(), request.Priority);
+        ticket.Update(request.Title, request.Description, request.Priority);
         await repository.SaveAsync(ct);
         return Map(ticket);
     }
@@ -67,7 +67,7 @@ public sealed class TicketService(ITicketRepository repository, ILogger<TicketSe
     {
         _ = await Required(id, ct);
         var user = await repository.GetOrCreateUserAsync(identity, ct);
-        var comment = new Comment(id, request.Text.Trim(), user);
+        var comment = new Comment(id, request.Text, user);
         await repository.AddCommentAsync(comment, ct);
         await repository.SaveAsync(ct);
         return Map(comment);
