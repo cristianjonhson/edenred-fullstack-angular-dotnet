@@ -20,12 +20,14 @@ dotnet restore SupportTickets.sln
 read -r -s MSSQL_SA_PASSWORD
 export MSSQL_SA_PASSWORD
 export ConnectionStrings__Tickets="Server=localhost,1433;Database=SupportTicketsApp;User Id=sa;Password=${MSSQL_SA_PASSWORD};Encrypt=True;TrustServerCertificate=True"
+read -r -s JWT_SIGNING_KEY
+export Auth__SigningKey="$JWT_SIGNING_KEY"
 dotnet run --project src/SupportTickets.Api --urls http://localhost:5055
 ```
 
 La contraseña se solicita de forma interactiva y no debe guardarse en el repositorio.
 
-Swagger: `http://localhost:5055/swagger`. En ejecución local, `Data Source=tickets.db` es una ruta relativa al directorio de trabajo del proceso; con el comando mostrado desde `backend`, el archivo queda en `backend/tickets.db`. Frontend requiere Node `>=20.19.0`; la compilación fue verificada con `nvm use v24.19.0` sin cambiar el alias global:
+Swagger: `http://localhost:5055/swagger`. En ejecución local, `Data Source=tickets.db` es una ruta relativa al directorio de trabajo del proceso; con el comando mostrado desde `backend`, el archivo queda en `backend/tickets.db`. La API valida JWT Bearer; para producción se debe conectar la validación a un IdP OIDC corporativo. Frontend requiere Node `>=20.19.0`; la compilación fue verificada con `nvm use v24.19.0` sin cambiar el alias global:
 
 ```bash
 cd frontend
@@ -82,29 +84,33 @@ La cadena de conexión SQL Server usa `Encrypt=True;TrustServerCertificate=True`
 
 ## API principal
 
-`GET /api/tickets?status=Open&priority=High&q=portal&page=1&pageSize=8`, `GET /api/tickets/{id}`, `POST /api/tickets`, `PUT /api/tickets/{id}`, `PATCH /api/tickets/{id}/status`, `GET/POST /api/tickets/{id}/comments`.
+`POST /api/auth/development-token` solo en Development/Test, `GET /api/tickets?status=Open&priority=High&q=portal&page=1&pageSize=8`, `GET /api/tickets/{id}`, `POST /api/tickets`, `PUT /api/tickets/{id}`, `PATCH /api/tickets/{id}/status`, `GET/POST /api/tickets/{id}/comments`.
 
 Ejemplos concretos:
 
 ```bash
-curl 'http://localhost:5055/api/tickets?page=1&pageSize=8'
+curl -X POST 'http://localhost:5055/api/auth/development-token' \
+  -H 'Content-Type: application/json' -d '{"profile":"agent"}'
+curl 'http://localhost:5055/api/tickets?page=1&pageSize=8' \
+  -H "Authorization: Bearer ${ACCESS_TOKEN}"
 curl -X POST 'http://localhost:5055/api/tickets' \
-  -H 'Content-Type: application/json' -H 'X-User: operator@example.com' \
+  -H 'Content-Type: application/json' -H "Authorization: Bearer ${ACCESS_TOKEN}" \
   -d '{"title":"No puedo acceder al portal","description":"El portal devuelve un error al iniciar sesión.","priority":"High"}'
 curl -X PATCH 'http://localhost:5055/api/tickets/{id}/status' \
-  -H 'Content-Type: application/json' -d '{"status":"InProgress"}'
+  -H 'Content-Type: application/json' -H "Authorization: Bearer ${SUPERVISOR_TOKEN}" \
+  -d '{"status":"InProgress"}'
 curl -X POST 'http://localhost:5055/api/tickets/{id}/comments' \
-  -H 'Content-Type: application/json' -H 'X-User: operator@example.com' \
+  -H 'Content-Type: application/json' -H "Authorization: Bearer ${ACCESS_TOKEN}" \
   -d '{"text":"Se inició la investigación."}'
 ```
 
-Los POST/PUT reciben DTOs, no entidades completas. `X-User` se usa como identidad simulada: el cliente puede modificar esa cabecera y el servidor no puede considerarla prueba de identidad. Por sí solo no autentica ni autoriza y no es una solución válida para producción. La autenticación/autorización real no está implementada en esta prueba: para producción se propone ASP.NET Core `JwtBearer` integrado con un IdP OIDC corporativo, validación de issuer/audience/scopes y políticas por roles. Esa integración requiere elegir el IdP, registrar la aplicación y proporcionar sus parámetros mediante configuración externa.
+Los POST/PUT reciben DTOs, no entidades completas. Todos los endpoints de tickets requieren un JWT validado. El emisor local de perfiles sintéticos solo existe en Development/Test y no es autenticación de producción; en producción se debe configurar un IdP OIDC con issuer, audience, firma y claims externos. `X-User` dejó de ser una fuente de identidad y se ignora.
 
 ## Calidad y límites
 
-El middleware implementa errores estructurados 400/404/409/500, valida inputs y registra excepciones sin exponer trazas. Se probaron 400, 404 y 409 por HTTP y existe una prueba automatizada del middleware 500 que comprueba el cuerpo seguro; la simulación temporal visual fue retirada. POST/PUT con propiedades extra verificaron la protección contra overposting. El frontend presenta estados de carga, vacío y error, y es responsive; `npm test` cubre comportamientos principales con mocks, pero aún no hay e2e. `npm audit` con Node 24 reportó vulnerabilidades transitivas de desarrollo; no se ejecutó `npm audit fix --force` porque propone saltos mayores de Angular CLI. La cobertura pendiente antes de producción incluye autenticación real, e2e y gestión productiva de secretos.
+El middleware implementa errores estructurados 400/401/403/404/409/500, valida inputs y registra excepciones sin exponer trazas. El frontend presenta login local de desarrollo, logout, guard, manejo de 401/403, estados de carga/vacío/error y responsive. `npm test` cubre comportamientos principales y `npm run e2e` cubre Chromium con una API SQLite aislada. `npm audit` reporta vulnerabilidades transitivas de desarrollo; no se ejecutó `npm audit fix --force`. Antes de producción faltan la integración con el IdP corporativo, rotación/gestión productiva de secretos y una política formal de expiración/renovación.
 
-Para SQL Server, ejecutar con una herramienta compatible con `GO`, por ejemplo `sqlcmd -S <servidor> -d <base> -i db/01_schema.sql`, después `db/04_test_data.sql` y finalmente `db/02_queries.sql`. `EdenredTest` es la base de evaluación de scripts, separada de `SupportTicketsApp`, que usa la API. En el contenedor `edenred-sqlserver-test-02`, el esquema existente está `ONLINE` con `User`, `Ticket` y `Comment`, tres FK y los dos índices definidos. La carga de datos y la ejecución inicial de consultas están documentadas como evidencia histórica; en la verificación final solo se ejecutó `db/02_queries.sql`, sin repetir DDL ni insertar datos. Las cuatro consultas devolvieron 5 tickets paginados con conteos `2/0/0/3/1`, 3 usuarios en el top, 1 coincidencia de búsqueda y 1 ticket atrasado no cerrado.
+Para SQL Server, ejecutar con una herramienta compatible con `GO`, por ejemplo `sqlcmd -S <servidor> -d <base> -i db/01_schema.sql`, después `db/04_test_data.sql` y finalmente `db/02_queries.sql`. `EdenredTest` es la base de evaluación de scripts, separada de `SupportTicketsApp`, que usa la API. La migración `LinkUsersToAuthoredContent` es de EF y agrega `Users`/FK nullable conservando temporalmente `CreatedBy`; la inicialización enlaza autores históricos por `sub`. No se aplicó esta migración a bases existentes en esta tarea. `/db` sigue siendo el esquema SQL evaluable independiente.
 
 ## Prueba manual en Firefox
 
@@ -121,4 +127,4 @@ Con los servicios activos, abrir `http://localhost:8080` en Firefox. Para probar
 
 Después de configurar SQL Server como proveedor principal, la prueba manual en Firefox observó visualmente lo siguiente: el listado mostró el ticket `prueba desde firefox sql server`; se consultó su detalle en escritorio y móvil; el detalle mostró un comentario y el estado `InProgress`; en móvil, el filtro de prioridad `High` mostró ese ticket; y el formulario vacío mostró mensajes de validación para título y descripción. Esta evidencia visual no demuestra por sí sola la creación, actualización, publicación del comentario, cambio de estado ni persistencia; esas comprobaciones corresponden a las pruebas HTTP y de persistencia documentadas por separado. La ejecución automatizada en Firefox no está configurada.
 
-Ver `docs/trazabilidad.md` para el estado de cada requisito y `docs/guia-entrevista.md` para explicar la solución sin atribuirle capacidades no implementadas.
+Ver `docs/authentication.md`, `docs/trazabilidad.md` y `docs/guia-entrevista.md` para configuración, pruebas y límites. Las capturas reproducibles están en `docs/ui-screenshots/`.

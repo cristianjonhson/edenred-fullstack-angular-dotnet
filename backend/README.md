@@ -6,6 +6,8 @@ API REST .NET 8 para tickets de soporte. La solución separa `Api`, `Application
 
 ```bash
 dotnet restore SupportTickets.sln
+read -r -s JWT_SIGNING_KEY
+export Auth__SigningKey="$JWT_SIGNING_KEY"
 Database__Provider=SqlServer dotnet run --project src/SupportTickets.Api --urls http://localhost:5055
 dotnet test SupportTickets.sln
 ```
@@ -16,6 +18,6 @@ Swagger queda disponible en `http://localhost:5055/swagger`. La cadena SQL Serve
 
 `GET /api/tickets?status=Open&priority=High&q=printer&page=1&pageSize=20`, `GET/POST/PUT /api/tickets/{id}` (POST en `/api/tickets`), `PATCH /api/tickets/{id}/status`, y `GET/POST /api/tickets/{id}/comments`.
 
-Enviar `X-User: user@example.com` para identificar al creador simulado; si falta se usa `anonymous@local`. El cliente puede cambiar esta cabecera, por lo que no autentica ni autoriza y no debe usarse como seguridad en producción. Las transiciones deben ser `Open -> InProgress -> Resolved -> Closed`.
+Los endpoints requieren `Authorization: Bearer <JWT>`. En Development/Test puede obtenerse un token sintético con `POST /api/auth/development-token` y `{ "profile": "agent" }` o `{ "profile": "supervisor" }`; ese endpoint devuelve 404 fuera de Development/Test. La API toma `sub`, email, nombre y rol del token validado; `X-User` ya no asigna autores. Las transiciones de estado requieren rol `Supervisor` y deben ser `Open -> InProgress -> Resolved -> Closed`.
 
 La colección opcional de Postman está en `docs/support-tickets.postman_collection.json`. Sus solicitudes de creación y modificación escriben datos: ejecútalas solo contra un entorno de pruebas.
