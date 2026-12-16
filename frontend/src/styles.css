@@ -18,7 +18,7 @@ body {
 header {
   background: #112c35;
   color: #fff;
-  padding: 28px 0;
+  padding: 20px 0;
 }
 .app-bar {
   display: flex;
@@ -90,7 +90,11 @@ p {
   display: flex;
   justify-content: space-between;
   align-items: end;
-  padding: 54px 0 34px;
+  padding: 28px 0 18px;
+}
+.hero h2 {
+  max-width: 760px;
+  font-size: clamp(28px, 3.4vw, 42px);
 }
 .hero p {
   color: var(--muted);
@@ -311,6 +315,9 @@ textarea {
   .hero,
   .detail-head {
     display: block;
+  }
+  .hero {
+    padding: 28px 0 20px;
   }
   .session-tools {
     margin-top: 18px;
