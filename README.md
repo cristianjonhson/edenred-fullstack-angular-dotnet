@@ -271,6 +271,7 @@ Estos scripts no son migraciones EF y no deben ejecutarse sobre `SupportTicketsA
 
 ## Documentación adicional
 
+- [`docs/caso-analisis.md`](docs/caso-analisis.md): propuesta técnica para el escenario logístico del examen, con requisitos, supuestos, ADRs y plan de trabajo.
 - [`backend/README.md`](backend/README.md): API, configuración y persistencia.
 - [`frontend/README.md`](frontend/README.md): Angular, comandos y E2E.
 - [`docs/architecture-frontend.puml`](docs/architecture-frontend.puml): diagrama específico del frontend.
