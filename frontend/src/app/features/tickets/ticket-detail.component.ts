@@ -14,6 +14,9 @@ import { TicketsService } from "../../core/tickets.service";
 import { AuthService } from "../../core/auth.service";
 import { LoadingIndicatorComponent } from "../../shared/components/loading-indicator/loading-indicator.component";
 import { trimmedLength } from "../../shared/validators/trimmed-length.validator";
+
+const MIN_LOADING_MS = 250;
+
 @Component({
   standalone: true,
   imports: [CommonModule, RouterLink, ReactiveFormsModule, LoadingIndicatorComponent],
@@ -43,6 +46,7 @@ export class TicketDetailComponent {
   statuses: readonly TicketStatus[] = TICKET_STATUSES;
   loading = true;
   constructor() {
+    const startedAt = Date.now();
     forkJoin({
       ticket: this.api.get(this.id),
       comments: this.api.comments(this.id),
@@ -50,16 +54,20 @@ export class TicketDetailComponent {
       next: (x) => {
         this.ticket = x.ticket;
         this.comments = x.comments;
-        this.loading = false;
+        this.finishLoading(startedAt);
       },
       error: (e) => {
         this.error =
           e.status === 404
             ? "Ticket no encontrado."
             : "No se pudo cargar el ticket.";
-        this.loading = false;
+        this.finishLoading(startedAt);
       },
     });
+  }
+  private finishLoading(startedAt: number) {
+    const remaining = Math.max(0, MIN_LOADING_MS - (Date.now() - startedAt));
+    setTimeout(() => (this.loading = false), remaining);
   }
   change(status: TicketStatus) {
     this.api.status(this.id, status).subscribe({

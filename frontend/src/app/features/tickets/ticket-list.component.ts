@@ -16,6 +16,9 @@ import {
 import { TicketsService } from "../../core/tickets.service";
 import { LoadingIndicatorComponent } from "../../shared/components/loading-indicator/loading-indicator.component";
 import { trimmedLength } from "../../shared/validators/trimmed-length.validator";
+
+const MIN_LOADING_MS = 250;
+
 @Component({
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, RouterLink, LoadingIndicatorComponent],
@@ -59,6 +62,7 @@ export class TicketListComponent {
     this.load();
   }
   load(page = 1) {
+    const startedAt = Date.now();
     this.loading = true;
     this.listError = "";
     this.data = null;
@@ -66,9 +70,19 @@ export class TicketListComponent {
       .list({ ...this.filters.getRawValue(), page, pageSize: 8 })
       .pipe(finalize(() => (this.loading = false)))
       .subscribe({
-        next: (x) => (this.data = x),
-        error: (e) => (this.listError = this.listMessage(e)),
+        next: (x) => {
+          this.data = x;
+          this.finishLoading(startedAt);
+        },
+        error: (e) => {
+          this.listError = this.listMessage(e);
+          this.finishLoading(startedAt);
+        },
       });
+  }
+  private finishLoading(startedAt: number) {
+    const remaining = Math.max(0, MIN_LOADING_MS - (Date.now() - startedAt));
+    setTimeout(() => (this.loading = false), remaining);
   }
   create() {
     this.success = "";
