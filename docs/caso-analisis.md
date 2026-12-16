@@ -9,7 +9,7 @@ Este documento es una propuesta para el escenario logístico del examen. No desc
 3. El sistema registra cada cambio con usuario, fecha, valor anterior y nuevo.
 4. Se puede consultar el historial por incidencia y por entrega.
 5. La API expone operaciones para el portal web y consumidores terceros.
-6. El sistema soporta 10.000 incidencias diarias con p95 de lectura menor a 500 ms.
+6. Objetivo de capacidad: soportar 10.000 incidencias diarias con p95 de lectura menor a 500 ms, pendiente de validación mediante una prueba de carga representativa.
 7. Toda llamada requiere autenticación y autorización por rol.
 8. Los datos sensibles se cifran en tránsito y se auditan accesos relevantes.
 
@@ -20,6 +20,14 @@ Supongo que existe un identificador único de entrega, que el portal Java necesi
 Preguntas: ¿cuál es el SLA por tipo de incidencia? ¿Qué estados y transiciones exactos existen? ¿Qué campos expone el legado y con qué disponibilidad? ¿Se requiere adjuntar fotos y cuál es su retención? ¿Qué proveedor OIDC y roles son oficiales? ¿Qué datos deben anonimizarse? ¿Qué consumidores necesitan eventos en tiempo real?
 
 ## Propuesta técnica
+
+### Estado de verificación del rendimiento
+
+El objetivo de 10.000 incidencias diarias y p95 de lectura menor a 500 ms no está verificado para este caso. `db/03_performance.md` documenta índices y un método de medición, pero no constituye evidencia de cumplimiento.
+
+Se ejecutó una medición preliminar sobre la API de tickets existente, con 10.000 lecturas autenticadas de `GET /api/tickets?page=1&pageSize=8` y 100 solicitudes concurrentes. El resultado fue 10.000 respuestas HTTP 200, p95 de 39,20 ms, p99 de 64,53 ms y máximo de 1.110,67 ms. La base contenía solo 5 tickets y la API no implementa el dominio logístico de incidencias, por lo que esta medición es una línea base y no valida el requisito del caso.
+
+Antes de declarar el requisito cumplido se debe ejecutar una prueba sobre la solución de incidencias con datos representativos, volumen equivalente a 10.000 incidencias diarias, concurrencia y picos definidos, y medir p50/p95/p99, tasa de errores, throughput, CPU, memoria, lecturas lógicas y planes de ejecución. Hasta conservar ese informe con fecha, versión y configuración, el valor debe tratarse como objetivo de aceptación pendiente.
 
 Un monolito modular .NET detrás de un API Gateway expone un módulo de incidencias. El Gateway termina TLS, aplica rate limit y enruta; un BFF separado adapta las respuestas solo para el front Angular, mientras que los consumidores terceros usan la API versionada. SQL Server es la base principal y contiene las incidencias y una tabla append-only de auditoría con índices por incidencia, entrega y fecha. El cambio de negocio y su auditoría se escriben en la misma transacción; el patrón outbox publica después eventos versionados para integraciones sin convertir el broker en el registro de auditoría.
 
