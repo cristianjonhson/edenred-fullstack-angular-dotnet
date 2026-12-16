@@ -1,0 +1,75 @@
+@startuml architecture-frontend
+
+title Support Tickets - arquitectura del frontend Angular
+
+skinparam backgroundColor #F7FAF9
+skinparam shadowing false
+skinparam componentStyle rectangle
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam ArrowColor #315B63
+skinparam BorderColor #315B63
+skinparam PackageBorderColor #315B63
+skinparam actorStyle awesome
+
+actor "Usuario" as user
+
+node "Navegador" as browser {
+  package "Angular 20 standalone" as angular {
+    component "AppComponent\nlayout + sesión visible" as app
+    component "Router\nloadComponent lazy" as router
+
+    package "Core" as core {
+      component "AuthService\ntoken y claims en memoria" as auth
+      component "authGuard\nrutas protegidas" as guard
+      component "authInterceptor\nBearer + 401/403" as interceptor
+    }
+
+    package "Features" as features {
+      component "LoginComponent" as login
+      component "ForbiddenComponent" as forbidden
+      component "TicketListComponent\nfiltros + paginación" as list
+      component "TicketDetailComponent\nticket + comentarios" as detail
+    }
+
+    component "HttpClient\nREST" as http
+  }
+}
+
+cloud "API ASP.NET Core\nhttp://localhost:5055" as api
+database "SQLite temporal\nsolo E2E" as sqlite
+cloud "IdP OIDC\npendiente para producción" as idp
+
+user --> browser : usa la interfaz
+app --> router : RouterOutlet
+router --> login : /login
+router --> forbidden : /forbidden
+router --> guard : / y /tickets/:id
+guard --> auth : isAuthenticated()
+login --> auth : login(profile)
+app --> auth : currentUser() / logout()
+list --> http : tickets REST
+detail --> http : ticket/comment REST
+login --> http : token sintético
+http --> interceptor : cada solicitud
+interceptor --> auth : obtiene token en memoria
+interceptor --> api : Authorization: Bearer
+auth --> api : POST /api/auth/development-token
+api ..> forbidden : HTTP 403
+api ..> login : HTTP 401
+http ..> sqlite : API E2E aislada
+auth ..> idp : integración futura
+
+note right of auth
+  El access token vive solo en memoria.
+  No se usa localStorage ni sessionStorage.
+  Un refresh requiere iniciar sesión otra vez.
+end note
+
+note bottom of guard
+  Agent: consulta, creación y comentarios.
+  Supervisor: además cambia estados.
+  La autorización definitiva pertenece a la API.
+end note
+
+@enduml

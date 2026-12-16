@@ -253,6 +253,7 @@ Estos scripts no son migraciones EF y no deben ejecutarse sobre `SupportTicketsA
 
 - [`backend/README.md`](backend/README.md): API, configuración y persistencia.
 - [`frontend/README.md`](frontend/README.md): Angular, comandos y E2E.
+- [`docs/architecture-frontend.puml`](docs/architecture-frontend.puml): diagrama específico del frontend.
 - [`docs/authentication.md`](docs/authentication.md): JWT, roles y limitaciones.
 - [`docs/support-tickets.postman_collection.json`](docs/support-tickets.postman_collection.json): solicitudes Postman.
 - [`docs/trazabilidad.md`](docs/trazabilidad.md): evidencia y pendientes.

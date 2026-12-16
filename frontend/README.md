@@ -25,6 +25,14 @@ Cliente web Angular 20 para la aplicación Support Tickets. Se ejecuta como SPA 
 - Playwright para E2E con Chromium.
 - Nginx para servir el build Docker.
 
+## Arquitectura
+
+![Arquitectura del frontend Angular](../docs/architecture-frontend.png)
+
+Fuente editable: [`../docs/architecture-frontend.puml`](../docs/architecture-frontend.puml).
+
+El `Router` carga las features de forma lazy. `AuthGuard` protege las rutas de tickets, `AuthService` mantiene el token y los claims en memoria, y `authInterceptor` agrega el Bearer a las solicitudes y transforma respuestas `401/403` en navegación. La autorización real siempre se valida en la API; ocultar controles en la interfaz no sustituye la política del backend.
+
 ## Requisitos
 
 - Node.js `>=20.19.0`.
