@@ -39,6 +39,32 @@ Abrir `http://localhost:4200`. El servicio usa `http://localhost:5055/api/ticket
 
 Pruebas: `cd backend && dotnet test SupportTickets.sln`; frontend: `cd frontend && npm test` con ChromeHeadless disponible.
 
+### Demo aislada de autenticación
+
+Para probar los perfiles `Agent` y `Supervisor` sin tocar `SupportTicketsApp`, `EdenredTest` ni los contenedores existentes, usa otra base SQL Server y puertos separados. Sustituye `SupportTicketsDemo_YYYYMMDD` por el nombre de la base temporal que quieras utilizar:
+
+```bash
+cd backend
+read -r -s MSSQL_SA_PASSWORD
+export MSSQL_SA_PASSWORD
+read -r -s JWT_SIGNING_KEY
+export Auth__SigningKey="$JWT_SIGNING_KEY"
+export ASPNETCORE_ENVIRONMENT=Development
+export Auth__DevelopmentIssuerEnabled=true
+export ConnectionStrings__Tickets="Server=localhost,1433;Database=SupportTicketsDemo_YYYYMMDD;User Id=sa;Password=${MSSQL_SA_PASSWORD};Encrypt=True;TrustServerCertificate=True"
+Database__Provider=SqlServer Database__InitializeSchema=true \
+  dotnet run --project src/SupportTickets.Api --urls http://127.0.0.1:5065
+```
+
+En otra terminal, inicia el frontend con su configuración demo, que reemplaza únicamente la URL de la API por `http://127.0.0.1:5065`:
+
+```bash
+cd frontend
+npm start -- --configuration demo --host 127.0.0.1 --port 4301
+```
+
+Abre `http://127.0.0.1:4301/login` y selecciona `Agent` o `Supervisor`. Esta configuración emite tokens sintéticos solo para desarrollo; no debe habilitarse en producción. Detén únicamente los dos procesos de la demo cuando termines.
+
 ## SQLite local
 
 Para conservar y utilizar el archivo SQLite existente sin migrarlo automáticamente:
@@ -110,7 +136,7 @@ Los POST/PUT reciben DTOs, no entidades completas. Todos los endpoints de ticket
 
 El middleware implementa errores estructurados 400/401/403/404/409/500, valida inputs y registra excepciones sin exponer trazas. El frontend presenta login local de desarrollo, logout, guard, manejo de 401/403, estados de carga/vacío/error y responsive. `npm test` cubre comportamientos principales y `npm run e2e` cubre Chromium con una API SQLite aislada. `npm audit` reporta vulnerabilidades transitivas de desarrollo; no se ejecutó `npm audit fix --force`. Antes de producción faltan la integración con el IdP corporativo, rotación/gestión productiva de secretos y una política formal de expiración/renovación.
 
-Para SQL Server, ejecutar con una herramienta compatible con `GO`, por ejemplo `sqlcmd -S <servidor> -d <base> -i db/01_schema.sql`, después `db/04_test_data.sql` y finalmente `db/02_queries.sql`. `EdenredTest` es la base de evaluación de scripts, separada de `SupportTicketsApp`, que usa la API. La migración `LinkUsersToAuthoredContent` es de EF y agrega `Users`/FK nullable conservando temporalmente `CreatedBy`; la inicialización enlaza autores históricos por `sub`. No se aplicó esta migración a bases existentes en esta tarea. `/db` sigue siendo el esquema SQL evaluable independiente.
+Para SQL Server, ejecutar con una herramienta compatible con `GO`, por ejemplo `sqlcmd -S <servidor> -d <base> -i db/01_schema.sql`, después `db/04_test_data.sql` y finalmente `db/02_queries.sql`. `EdenredTest` es la base de evaluación de scripts, separada de `SupportTicketsApp`, que usa la API. La migración `LinkUsersToAuthoredContent` es de EF y agrega `Users`/FK nullable conservando temporalmente `CreatedBy`; la inicialización enlaza autores históricos solo cuando existe una coincidencia única normalizada por `sub`, y deja sin FK los autores desconocidos, vacíos o ambiguos. La operación es idempotente. No se aplicó esta migración a `SupportTicketsApp` ni `EdenredTest`; se verificó en bases aisladas con SQL Server y SQLite. `/db` sigue siendo el esquema SQL evaluable independiente.
 
 ## Prueba manual en Firefox
 
