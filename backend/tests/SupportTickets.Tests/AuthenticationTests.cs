@@ -1,4 +1,8 @@
 using System.IdentityModel.Tokens.Jwt;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Hosting;
+using Moq;
 using SupportTickets.Api;
 using SupportTickets.Domain;
 using Xunit;
@@ -7,6 +11,8 @@ namespace SupportTickets.Tests;
 
 public sealed class AuthenticationTests
 {
+    private const string SigningKey = "a-development-signing-key-with-at-least-32-chars";
+
     [Fact]
     public void Development_issuer_creates_a_role_bearing_token()
     {
@@ -14,7 +20,7 @@ public sealed class AuthenticationTests
         {
             Issuer = "issuer.test",
             Audience = "audience.test",
-            SigningKey = "a-development-signing-key-with-at-least-32-chars",
+            SigningKey = SigningKey,
             DevelopmentUsers = new()
             {
                 ["supervisor"] = new DevelopmentUserProfile
@@ -39,8 +45,41 @@ public sealed class AuthenticationTests
     [Fact]
     public void Development_issuer_rejects_unknown_profiles()
     {
-        var options = new AuthOptions { SigningKey = "a-development-signing-key-with-at-least-32-chars" };
+        var options = new AuthOptions { SigningKey = SigningKey };
 
         Assert.Throws<KeyNotFoundException>(() => new DevelopmentTokenIssuer(options).Issue("unknown"));
+    }
+
+    [Theory]
+    [InlineData("Production", true)]
+    [InlineData("Staging", true)]
+    [InlineData("Development", false)]
+    public void Development_endpoint_is_not_available_outside_allowed_environment(string environmentName, bool notFound)
+    {
+        var options = new AuthOptions
+        {
+            SigningKey = SigningKey,
+            DevelopmentIssuerEnabled = true,
+            DevelopmentUsers = new()
+            {
+                ["agent"] = new DevelopmentUserProfile
+                {
+                    Subject = "agent",
+                    Email = "agent@example.test",
+                    DisplayName = "Agent",
+                    Role = UserRole.Agent,
+                },
+            },
+        };
+        var environment = new Mock<IHostEnvironment>();
+        environment.SetupGet(item => item.EnvironmentName).Returns(environmentName);
+        var controller = new AuthController(new DevelopmentTokenIssuer(options), options, environment.Object);
+
+        var result = controller.DevelopmentToken(new AuthController.DevelopmentTokenRequest("agent"));
+
+        if (notFound)
+            Assert.IsType<NotFoundResult>(result.Result);
+        else
+            Assert.IsType<OkObjectResult>(result.Result);
     }
 }
