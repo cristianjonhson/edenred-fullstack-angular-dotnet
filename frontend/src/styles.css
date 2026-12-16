@@ -9,6 +9,10 @@
 * {
   box-sizing: border-box;
 }
+:where(a, button, input, select, textarea):focus-visible {
+  outline: 3px solid #d08b00;
+  outline-offset: 3px;
+}
 body {
   margin: 0;
   background: var(--paper);
