@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { ComponentFixture, TestBed, fakeAsync, tick } from "@angular/core/testing";
 import { provideRouter } from "@angular/router";
 import { of, throwError } from "rxjs";
 import { TicketListComponent } from "./ticket-list.component";
@@ -54,16 +54,18 @@ describe("TicketListComponent", () => {
     expect(fixture.nativeElement.textContent).toContain("High");
   });
 
-  it("shows the empty state when the page has no tickets", () => {
+  it("shows the empty state when the page has no tickets", fakeAsync(() => {
     api.list.and.returnValue(of(page([])));
 
     fixture.componentInstance.load();
+    fixture.detectChanges();
+    tick(250);
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain(
       "No hay tickets que coincidan con los filtros.",
     );
-  });
+  }));
 
   it("marks invalid creation fields and does not call the API", () => {
     fixture.componentInstance.form.setValue({
