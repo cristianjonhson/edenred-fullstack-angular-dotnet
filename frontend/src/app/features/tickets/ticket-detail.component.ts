@@ -1,0 +1,79 @@
+import { Component, inject } from "@angular/core";
+import { CommonModule } from "@angular/common";
+import { ActivatedRoute, RouterLink } from "@angular/router";
+import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
+import { forkJoin } from "rxjs";
+import {
+  Comment,
+  TICKET_FIELD_LIMITS,
+  TICKET_STATUSES,
+  Ticket,
+  TicketStatus,
+} from "../../core/models";
+import { TicketsService } from "../../core/tickets.service";
+@Component({
+  standalone: true,
+  imports: [CommonModule, RouterLink, ReactiveFormsModule],
+  templateUrl: "./ticket-detail.component.html",
+})
+export class TicketDetailComponent {
+  private api = inject(TicketsService);
+  private route = inject(ActivatedRoute);
+  private fb = inject(FormBuilder);
+  id = this.route.snapshot.paramMap.get("id")!;
+  ticket?: Ticket;
+  comments: Comment[] = [];
+  error = "";
+  commentForm = this.fb.nonNullable.group({
+    text: [
+      "",
+      [
+        Validators.required,
+        Validators.minLength(TICKET_FIELD_LIMITS.commentMinLength),
+        Validators.maxLength(TICKET_FIELD_LIMITS.commentMaxLength),
+      ],
+    ],
+  });
+  statuses: readonly TicketStatus[] = TICKET_STATUSES;
+  loading = true;
+  constructor() {
+    forkJoin({
+      ticket: this.api.get(this.id),
+      comments: this.api.comments(this.id),
+    }).subscribe({
+      next: (x) => {
+        this.ticket = x.ticket;
+        this.comments = x.comments;
+        this.loading = false;
+      },
+      error: (e) => {
+        this.error =
+          e.status === 404
+            ? "Ticket no encontrado."
+            : "No se pudo cargar el ticket.";
+        this.loading = false;
+      },
+    });
+  }
+  change(status: TicketStatus) {
+    this.api.status(this.id, status).subscribe({
+      next: (x) => (this.ticket = x),
+      error: () => (this.error = "La transición de estado no está permitida."),
+    });
+  }
+  add() {
+    if (this.commentForm.invalid) {
+      this.commentForm.markAllAsTouched();
+      return;
+    }
+    this.api
+      .addComment(this.id, this.commentForm.controls.text.value)
+      .subscribe({
+        next: (x) => {
+          this.comments = [...this.comments, x];
+          this.commentForm.reset();
+        },
+        error: () => (this.error = "No se pudo agregar el comentario."),
+      });
+  }
+}

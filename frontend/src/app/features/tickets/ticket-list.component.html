@@ -1,0 +1,117 @@
+<section class="hero">
+  <div>
+    <span class="eyebrow">CENTRO DE SOPORTE</span>
+    <h2>Trabajo visible, resolución rápida.</h2>
+    <p>Consulta, filtra y registra incidencias del equipo.</p>
+  </div>
+  <div class="metric">
+    <strong>{{ data ? data.totalItems : "—" }}</strong
+    ><span>{{ data ? "resultados encontrados" : "total no disponible" }}</span>
+  </div>
+</section>
+<div class="grid-layout">
+  <section class="panel">
+    <div class="panel-heading">
+      <h3>Tickets</h3>
+      <span *ngIf="loading" class="muted">Cargando...</span>
+    </div>
+    <form class="filters" [formGroup]="filters" (ngSubmit)="load()">
+      <label
+        >Buscar<input
+          formControlName="q"
+          placeholder="Título o descripción" /></label
+      ><label
+        >Estado<select formControlName="status">
+          <option value="">Todos</option>
+          <option *ngFor="let s of statuses" [value]="s">{{ s }}</option>
+        </select></label
+      ><label
+        >Prioridad<select formControlName="priority">
+          <option value="">Todas</option>
+          <option *ngFor="let p of priorities" [value]="p">{{ p }}</option>
+        </select></label
+      ><button class="button secondary" type="submit">Filtrar</button>
+    </form>
+    <div class="error-state" *ngIf="listError">
+      <p class="notice error">{{ listError }}</p>
+      <button
+        class="button secondary"
+        type="button"
+        (click)="load(data?.page || 1)"
+      >
+        Reintentar
+      </button>
+    </div>
+    <div
+      class="empty"
+      *ngIf="!loading && !listError && data && !data.items.length"
+    >
+      No hay tickets que coincidan con los filtros.
+    </div>
+    <div class="ticket-list" *ngIf="data">
+      <a
+        class="ticket-row"
+        *ngFor="let t of data.items"
+        [routerLink]="['/tickets', t.id]"
+        ><div>
+          <strong>{{ t.title }}</strong
+          ><small>{{ t.createdAt | date: "dd/MM/yyyy HH:mm" }}</small>
+        </div>
+        <span class="badge" [class]="t.priority.toLowerCase()">{{
+          t.priority
+        }}</span
+        ><span class="status">{{ t.status }}</span></a
+      >
+    </div>
+    <div class="pagination" *ngIf="data">
+      <button
+        class="button secondary"
+        [disabled]="data.page <= 1"
+        (click)="load(data.page - 1)"
+      >
+        Anterior</button
+      ><span>Página {{ data.page }} de {{ totalPages || 1 }}</span
+      ><button
+        class="button secondary"
+        [disabled]="data.page >= totalPages"
+        (click)="load(data.page + 1)"
+      >
+        Siguiente
+      </button>
+    </div>
+  </section>
+  <section class="panel create">
+    <h3>Nuevo ticket</h3>
+    <p class="muted">
+      Describe el problema para que el equipo pueda priorizarlo.
+    </p>
+    <p class="notice success" *ngIf="success">{{ success }}</p>
+    <p class="notice error" *ngIf="formError">{{ formError }}</p>
+    <form [formGroup]="form" (ngSubmit)="create()">
+      <label
+        >Título<input
+          formControlName="title"
+          placeholder="Ej. No puedo acceder al portal"
+        /><small
+          class="field-error"
+          *ngIf="form.controls.title.touched && form.controls.title.invalid"
+          >Ingresa entre 5 y 120 caracteres.</small
+        ></label
+      ><label
+        >Descripción<textarea rows="6" formControlName="description"></textarea
+        ><small
+          class="field-error"
+          *ngIf="
+            form.controls.description.touched &&
+            form.controls.description.invalid
+          "
+          >Ingresa entre 10 y 2000 caracteres.</small
+        ></label
+      ><label
+        >Prioridad<select formControlName="priority">
+          <option *ngFor="let p of priorities" [value]="p">{{ p }}</option>
+        </select></label
+      ><button class="button primary" type="submit">Crear ticket</button>
+    </form>
+  </section>
+</div>

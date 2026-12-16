@@ -1,0 +1,56 @@
+<a class="back" routerLink="/">← Volver al listado</a>
+<p class="notice error" *ngIf="error">{{ error }}</p>
+<div *ngIf="loading" class="empty">Cargando ticket...</div>
+<ng-container *ngIf="ticket"
+  ><section class="detail-head">
+    <div>
+      <span class="eyebrow">DETALLE DE INCIDENCIA</span>
+      <h2>{{ ticket.title }}</h2>
+      <p>{{ ticket.description }}</p>
+    </div>
+    <span class="badge" [class]="ticket.priority.toLowerCase()">{{
+      ticket.priority
+    }}</span>
+  </section>
+  <div class="detail-grid">
+    <section class="panel">
+      <div class="panel-heading">
+        <h3>Estado</h3>
+        <span class="status">{{ ticket.status }}</span>
+      </div>
+      <div class="steps">
+        <button
+          *ngFor="let s of statuses"
+          [class.active]="s === ticket!.status"
+          [disabled]="s === ticket!.status"
+          (click)="change(s)"
+        >
+          {{ s }}
+        </button>
+      </div>
+      <p class="muted">
+        Creado por {{ ticket.createdBy }} ·
+        {{ ticket.createdAt | date: "dd/MM/yyyy HH:mm" }}
+      </p>
+    </section>
+    <section class="panel">
+      <h3>Comentarios ({{ comments.length }})</h3>
+      <div class="comment" *ngFor="let c of comments">
+        <strong>{{ c.createdBy }}</strong
+        ><small>{{ c.createdAt | date: "dd/MM/yyyy HH:mm" }}</small>
+        <p>{{ c.text }}</p>
+      </div>
+      <div class="empty" *ngIf="!comments.length">Aún no hay comentarios.</div>
+      <form [formGroup]="commentForm" (ngSubmit)="add()">
+        <label
+          >Agregar comentario<textarea
+            rows="3"
+            formControlName="text"
+          ></textarea></label
+        ><button class="button primary" type="submit">
+          Publicar comentario
+        </button>
+      </form>
+    </section>
+  </div></ng-container
+>
