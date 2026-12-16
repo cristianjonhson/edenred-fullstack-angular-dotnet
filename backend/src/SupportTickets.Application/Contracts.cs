@@ -6,25 +6,31 @@ namespace SupportTickets.Application;
 public sealed class CreateTicketRequest
 {
     [Required, StringLength(TicketConstraints.TitleMaximumLength, MinimumLength = TicketConstraints.TitleMinimumLength)]
-    public string Title { get; init; } = null!;
+    public string Title { get => title; init => title = value?.Trim()!; }
 
     [Required, StringLength(TicketConstraints.DescriptionMaximumLength, MinimumLength = TicketConstraints.DescriptionMinimumLength)]
-    public string Description { get; init; } = null!;
+    public string Description { get => description; init => description = value?.Trim()!; }
 
     [EnumDataType(typeof(TicketPriority))]
     public TicketPriority Priority { get; init; }
+
+    private string title = null!;
+    private string description = null!;
 }
 
 public sealed class UpdateTicketRequest
 {
     [Required, StringLength(TicketConstraints.TitleMaximumLength, MinimumLength = TicketConstraints.TitleMinimumLength)]
-    public string Title { get; init; } = null!;
+    public string Title { get => title; init => title = value?.Trim()!; }
 
     [Required, StringLength(TicketConstraints.DescriptionMaximumLength, MinimumLength = TicketConstraints.DescriptionMinimumLength)]
-    public string Description { get; init; } = null!;
+    public string Description { get => description; init => description = value?.Trim()!; }
 
     [EnumDataType(typeof(TicketPriority))]
     public TicketPriority Priority { get; init; }
+
+    private string title = null!;
+    private string description = null!;
 }
 
 public sealed class ChangeStatusRequest
@@ -36,7 +42,9 @@ public sealed class ChangeStatusRequest
 public sealed class CreateCommentRequest
 {
     [Required, StringLength(TicketConstraints.CommentMaximumLength, MinimumLength = TicketConstraints.CommentMinimumLength)]
-    public string Text { get; init; } = null!;
+    public string Text { get => text; init => text = value?.Trim()!; }
+
+    private string text = null!;
 }
 
 public sealed record TicketResponse(

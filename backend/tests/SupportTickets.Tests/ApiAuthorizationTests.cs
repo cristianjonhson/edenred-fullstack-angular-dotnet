@@ -4,6 +4,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text;
+using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.IdentityModel.Tokens;
@@ -31,6 +32,22 @@ public sealed class ApiAuthorizationTests
 
             client.DefaultRequestHeaders.Authorization = Bearer(factory.Issue("agent", UserRole.Agent));
             client.DefaultRequestHeaders.Add("X-User", "attacker@example.test");
+            var invalid = await client.PostAsJsonAsync("/api/tickets", new
+            {
+                title = "    ",
+                description = "This description is valid, but the title is whitespace.",
+                priority = "High",
+            });
+            Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+            Assert.Equal("application/problem+json", invalid.Content.Headers.ContentType?.MediaType);
+            using (var invalidJson = JsonDocument.Parse(await invalid.Content.ReadAsStringAsync()))
+            {
+                Assert.Equal(400, invalidJson.RootElement.GetProperty("status").GetInt32());
+                Assert.Equal("Bad request", invalidJson.RootElement.GetProperty("title").GetString());
+                Assert.True(invalidJson.RootElement.TryGetProperty("errors", out _));
+                Assert.True(invalidJson.RootElement.TryGetProperty("traceId", out _));
+            }
+
             var create = await client.PostAsJsonAsync("/api/tickets", new
             {
                 title = "Authenticated ticket",
