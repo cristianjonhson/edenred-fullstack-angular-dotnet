@@ -5,10 +5,16 @@ namespace SupportTickets.Infrastructure;
 
 public static class DatabaseInitializer
 {
-    public static async Task InitializeAsync(TicketsDbContext db, bool initializeSchema)
+    public static async Task InitializeAsync(
+        TicketsDbContext db,
+        bool initializeSchema,
+        bool initializeData)
     {
         if (initializeSchema)
             await db.Database.MigrateAsync();
+
+        if (!initializeData)
+            return;
 
         await LinkLegacyAuthorsAsync(db);
         if (await db.Tickets.AnyAsync())

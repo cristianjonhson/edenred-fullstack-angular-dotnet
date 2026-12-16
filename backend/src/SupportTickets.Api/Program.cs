@@ -41,9 +41,11 @@ app.MapControllers();
 using (var scope = app.Services.CreateScope())
 {
     var initializeSchema = builder.Configuration.GetValue("Database:InitializeSchema", true);
+    var initializeData = builder.Configuration.GetValue("Database:InitializeData", initializeSchema);
     await DatabaseInitializer.InitializeAsync(
         scope.ServiceProvider.GetRequiredService<TicketsDbContext>(),
-        initializeSchema);
+        initializeSchema,
+        initializeData);
 }
 app.Run();
 

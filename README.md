@@ -86,10 +86,43 @@ Requiere Docker y una contraseña temporal de desarrollo para SQL Server:
 ```bash
 read -r -s MSSQL_SA_PASSWORD
 export MSSQL_SA_PASSWORD
+read -r -s JWT_SIGNING_KEY
+export JWT_SIGNING_KEY
 docker compose up -d --build
 ```
 
 Compose inicia un SQL Server propio en la red Docker, crea `SupportTicketsApp` mediante migraciones EF y persiste sus datos en `supporttickets-sqlserver-data`. El puerto SQL Server se publica solo en `127.0.0.1` para pruebas locales; la API se conecta por la red interna de Compose. La API espera el healthcheck de SQL Server antes de iniciar. No depende de `edenred-sqlserver-test-02` y no utiliza `EdenredTest`.
+
+### Docker local con perfiles sintéticos
+
+Para habilitar explícitamente el login local en la aplicación original (`localhost:8080` y `localhost:5055`), incluye el Compose de desarrollo. No se habilita con `docker compose up` por defecto:
+
+```bash
+read -r -s MSSQL_SA_PASSWORD
+export MSSQL_SA_PASSWORD
+export JWT_SIGNING_KEY="${JWT_SIGNING_KEY:-$(openssl rand -base64 48)}"
+docker compose -f docker-compose.yml -f docker-compose.development.yml up -d --build
+```
+
+En una base nueva, los valores predeterminados aplican las migraciones y ejecutan el seed idempotente en `SupportTicketsApp`. El backend queda en `Development`, habilita `POST /api/auth/development-token` y carga los perfiles sintéticos `agent` y `supervisor` desde `appsettings.Development.json`. Abre `http://localhost:8080/login` y selecciona `Agente` o `Supervisor`.
+
+Para una base existente, primero revisa las migraciones y los conteos sin iniciar el backend con inicialización automática. Después arranca con ambas operaciones deshabilitadas:
+
+```bash
+# Ejecutar desde un SQL Server ya levantado; no modifica datos.
+SQLSERVER_CONTAINER=$(docker compose -f docker-compose.yml ps -q sqlserver)
+docker exec -e SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" "$SQLSERVER_CONTAINER" \
+  /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -d SupportTicketsApp \
+  -Q "SELECT MigrationId FROM dbo.__EFMigrationsHistory ORDER BY MigrationId; SELECT COUNT_BIG(*) AS Tickets FROM dbo.Tickets; SELECT COUNT_BIG(*) AS Comments FROM dbo.Comments; SELECT COUNT_BIG(*) AS Users FROM dbo.Users;" -W
+
+DATABASE_INITIALIZE_SCHEMA=false \
+DATABASE_INITIALIZE_DATA=false \
+docker compose -f docker-compose.yml -f docker-compose.development.yml up -d --build
+```
+
+`Database__InitializeSchema=false` evita `MigrateAsync`, y `Database__InitializeData=false` evita el seed y la vinculación automática de autores históricos. La segunda bandera es necesaria porque la vinculación de autores no es una operación de solo lectura. Si faltan migraciones, detén el backend, realiza una revisión/backup y aplica la migración en una ventana controlada; no se ejecuta automáticamente en este escenario.
+
+El emisor sintético solo se activa al incluir `docker-compose.development.yml`; la configuración normal mantiene el emisor deshabilitado. Los tokens son efímeros de desarrollo, el frontend los guarda solo en memoria y no deben sustituir un IdP OIDC ni una clave gestionada en producción.
 
 Para la alternativa SQLite en Docker, usa el archivo separado y el volumen SQLite existente:
 
@@ -155,7 +188,7 @@ Los POST/PUT reciben DTOs, no entidades completas. Todos los endpoints de ticket
 
 El middleware implementa errores estructurados 400/401/403/404/409/500, valida inputs y registra excepciones sin exponer trazas. El frontend presenta login local de desarrollo, logout, guard, manejo de 401/403, estados de carga/vacío/error y responsive. `npm test` cubre comportamientos principales y `npm run e2e` cubre Chromium con una API SQLite aislada. `npm audit` reporta vulnerabilidades transitivas de desarrollo; no se ejecutó `npm audit fix --force`. Antes de producción faltan la integración con el IdP corporativo, rotación/gestión productiva de secretos y una política formal de expiración/renovación.
 
-Para SQL Server, ejecutar con una herramienta compatible con `GO`, por ejemplo `sqlcmd -S <servidor> -d <base> -i db/01_schema.sql`, después `db/04_test_data.sql` y finalmente `db/02_queries.sql`. `EdenredTest` es la base de evaluación de scripts, separada de `SupportTicketsApp`, que usa la API. La migración `LinkUsersToAuthoredContent` es de EF y agrega `Users`/FK nullable conservando temporalmente `CreatedBy`; la inicialización enlaza autores históricos solo cuando existe una coincidencia única normalizada por `sub`, y deja sin FK los autores desconocidos, vacíos o ambiguos. La operación es idempotente. No se aplicó esta migración a `SupportTicketsApp` ni `EdenredTest`; se verificó en bases aisladas con SQL Server y SQLite. `/db` sigue siendo el esquema SQL evaluable independiente.
+Para SQL Server, ejecutar con una herramienta compatible con `GO`, por ejemplo `sqlcmd -S <servidor> -d <base> -i db/01_schema.sql`, después `db/04_test_data.sql` y finalmente `db/02_queries.sql`. `EdenredTest` es la base de evaluación de scripts, separada de `SupportTicketsApp`, que usa la API. La migración `LinkUsersToAuthoredContent` es de EF y agrega `Users`/FK nullable conservando temporalmente `CreatedBy`; la inicialización enlaza autores históricos solo cuando existe una coincidencia única normalizada por `sub`, y deja sin FK los autores desconocidos, vacíos o ambiguos. La operación es idempotente y solo ocurre con `Database:InitializeData=true`. En esta revisión, `SupportTicketsApp` ya tenía ambas migraciones aplicadas; no se ejecutaron nuevas migraciones sobre bases existentes. `/db` sigue siendo el esquema SQL evaluable independiente.
 
 ## Prueba manual en Firefox
 

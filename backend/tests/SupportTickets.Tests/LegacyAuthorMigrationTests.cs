@@ -44,10 +44,10 @@ public sealed class LegacyAuthorMigrationTests
 
         await using (var db = new TicketsDbContext(options))
         {
-            await DatabaseInitializer.InitializeAsync(db, initializeSchema: false);
+            await DatabaseInitializer.InitializeAsync(db, initializeSchema: false, initializeData: true);
             var beforeSecondRun = await SnapshotAsync(db);
 
-            await DatabaseInitializer.InitializeAsync(db, initializeSchema: false);
+            await DatabaseInitializer.InitializeAsync(db, initializeSchema: false, initializeData: true);
             var afterSecondRun = await SnapshotAsync(db);
 
             Assert.Equal(beforeSecondRun, afterSecondRun);
@@ -61,6 +61,34 @@ public sealed class LegacyAuthorMigrationTests
             Assert.Null((await db.Tickets.SingleAsync(ticket => ticket.Id == identifierTicketId)).CreatedByUserId);
             Assert.Null((await db.Tickets.SingleAsync(ticket => ticket.Id == blankTicketId)).CreatedByUserId);
             Assert.Null((await db.Comments.SingleAsync(comment => comment.Id == unknownCommentId)).CreatedByUserId);
+        }
+    }
+
+    [Fact]
+    public async Task Skips_migrations_seed_and_author_linking_when_initialization_is_disabled()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<TicketsDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        var now = DateTime.UtcNow;
+
+        await using (var db = new TicketsDbContext(options))
+        {
+            await db.Database.MigrateAsync();
+            db.Users.Add(new User("legacy-subject", "legacy@example.test", "Legacy User", UserRole.Agent));
+            await db.SaveChangesAsync();
+            await db.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO Tickets (Id, Title, Description, Priority, Status, CreatedAt, UpdatedAt, CreatedBy) VALUES ({Guid.NewGuid()}, 'Existing ticket', 'Existing data must remain unchanged.', 1, 0, {now}, {now}, 'legacy-subject')");
+        }
+
+        await using (var db = new TicketsDbContext(options))
+        {
+            await DatabaseInitializer.InitializeAsync(db, initializeSchema: false, initializeData: false);
+
+            Assert.Equal(1, await db.Tickets.CountAsync());
+            Assert.Equal(1, await db.Users.CountAsync());
+            Assert.Equal(0, await db.Tickets.CountAsync(ticket => ticket.CreatedByUserId != null));
         }
     }
 
