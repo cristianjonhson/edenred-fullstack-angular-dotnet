@@ -48,10 +48,21 @@ public sealed class ApiAuthorizationTests
             Assert.Equal("agent", createdComment!.CreatedBy);
             Assert.Equal(created.CreatedByUserId, createdComment.CreatedByUserId);
 
+            var updatePayload = new
+            {
+                title = "Updated authenticated ticket",
+                description = "The supervisor-only update must reject this agent.",
+                priority = "Critical",
+            };
+            var forbiddenUpdate = await client.PutAsJsonAsync($"/api/tickets/{created.Id}", updatePayload);
+            Assert.Equal(HttpStatusCode.Forbidden, forbiddenUpdate.StatusCode);
+
             var forbidden = await client.PatchAsJsonAsync($"/api/tickets/{created!.Id}/status", new { status = "InProgress" });
             Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
 
             client.DefaultRequestHeaders.Authorization = Bearer(factory.Issue("supervisor", UserRole.Supervisor));
+            var allowedUpdate = await client.PutAsJsonAsync($"/api/tickets/{created.Id}", updatePayload);
+            Assert.Equal(HttpStatusCode.OK, allowedUpdate.StatusCode);
             var allowed = await client.PatchAsJsonAsync($"/api/tickets/{created.Id}/status", new { status = "InProgress" });
             Assert.Equal(HttpStatusCode.OK, allowed.StatusCode);
         }
