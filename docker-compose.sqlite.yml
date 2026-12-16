@@ -1,0 +1,21 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: src/SupportTickets.Api/Dockerfile
+    ports: ["5055:8080"]
+    volumes: ["tickets-data:/app/data"]
+    environment:
+      Database__Provider: Sqlite
+      Database__InitializeSchema: "false"
+      ConnectionStrings__Tickets: "Data Source=/app/data/tickets.db"
+      Cors__Origins__0: "http://localhost:4200"
+      Cors__Origins__1: "http://localhost:8080"
+  frontend:
+    build: ./frontend
+    ports: ["8080:80"]
+    depends_on: [backend]
+
+volumes:
+  tickets-data:
+    name: edenred-fullstack-angular-dotnet_tickets-data
