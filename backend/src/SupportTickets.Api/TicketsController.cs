@@ -34,7 +34,7 @@ public sealed class TicketsController(ITicketService service) : ControllerBase
     public Task<TicketResponse> Get(Guid id, CancellationToken ct)
         => service.GetAsync(id, ct);
 
-    /// <summary>Creates a ticket for the simulated current user.</summary>
+    /// <summary>Creates a ticket for the authenticated current user.</summary>
     /// <response code="200">Returns the created ticket.</response>
     /// <response code="400">The request body is invalid.</response>
     [HttpPost]
@@ -79,7 +79,7 @@ public sealed class TicketsController(ITicketService service) : ControllerBase
     public Task<IReadOnlyList<CommentResponse>> Comments(Guid id, CancellationToken ct)
         => service.GetCommentsAsync(id, ct);
 
-    /// <summary>Adds a comment to a ticket for the simulated current user.</summary>
+    /// <summary>Adds a comment to a ticket for the authenticated current user.</summary>
     /// <response code="200">Returns the created comment.</response>
     /// <response code="400">The request body is invalid.</response>
     /// <response code="404">The ticket does not exist.</response>

@@ -12,9 +12,21 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
+{
+    options.AddSecurityDefinition("Bearer", new Microsoft.OpenApi.Models.OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Type = Microsoft.OpenApi.Models.SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        In = Microsoft.OpenApi.Models.ParameterLocation.Header,
+        Description = "Escribe solo el JWT. Swagger enviará el encabezado Authorization: Bearer <token>.",
+    });
+    options.OperationFilter<SwaggerAuthorizationOperationFilter>();
     options.IncludeXmlComments(Path.Combine(
         AppContext.BaseDirectory,
-        $"{Assembly.GetExecutingAssembly().GetName().Name}.xml")));
+        $"{Assembly.GetExecutingAssembly().GetName().Name}.xml"));
+});
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddScoped<ITicketService, TicketService>();
 builder.Services.AddTicketAuthentication(builder.Configuration, builder.Environment);

@@ -12,6 +12,10 @@ API REST para gestionar tickets de soporte. Está implementada con ASP.NET Core 
 - Mantener autores históricos sin reasignación automática.
 - Publicar documentación Swagger.
 
+## Arquitectura
+
+Vista C4: [`../docs/architecture-c4.png`](../docs/architecture-c4.png). El diagrama técnico detallado está en [`../docs/architecture-support-tickets.puml`](../docs/architecture-support-tickets.puml) y muestra el flujo de JWT, las capas de la API y la separación entre `SupportTicketsApp`, SQLite de pruebas y `EdenredTest`.
+
 ## Tecnologías
 
 - .NET 8 / ASP.NET Core Web API.
@@ -193,6 +197,16 @@ La suite cubre dominio, autenticación, autorización `401/403`, persistencia de
 
 - Swagger: `http://localhost:5055/swagger`.
 - Colección: [`../docs/support-tickets.postman_collection.json`](../docs/support-tickets.postman_collection.json).
+
+Swagger UI muestra **Authorize** para las operaciones protegidas. Para probarlas en Development/Test:
+
+1. Ejecuta `POST /api/auth/development-token` con `{ "profile": "agent" }` o `{ "profile": "supervisor" }`.
+2. Copia `accessToken` sin registrarlo ni compartirlo.
+3. Pulsa **Authorize** y pega el JWT en el esquema Bearer.
+4. Ejecuta `GET /api/tickets`.
+5. Usa `supervisor` para `PUT /api/tickets/{id}` o `PATCH /api/tickets/{id}/status`.
+
+El documento OpenAPI marca con Bearer solo las operaciones que tienen `[Authorize]`; el endpoint de token tiene `[AllowAnonymous]` y no exige Bearer. Las respuestas `401` y `403` se documentan sin anunciar un cuerpo JSON porque la API las devuelve sin contenido. El endpoint sintético está restringido por servidor a Development/Test.
 
 La colección incluye tokens sintéticos, Bearer, listado, consulta, creación, actualización, cambio de estado y comentarios. Las solicitudes `POST`, `PUT` y `PATCH` escriben datos; ejecútalas solo contra un entorno de pruebas.
 

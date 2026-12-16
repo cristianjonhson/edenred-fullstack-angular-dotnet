@@ -34,7 +34,9 @@ El proyecto usa .NET 8 porque es la versión indicada específicamente para el b
 
 ![Arquitectura actual de Support Tickets](docs/architecture-support-tickets.png)
 
-Fuente editable: [`docs/architecture-support-tickets.puml`](docs/architecture-support-tickets.puml).
+Vista C4 de contexto y contenedores: [`docs/architecture-c4.png`](docs/architecture-c4.png). Fuente: [`docs/architecture-c4.puml`](docs/architecture-c4.puml).
+
+Vista técnica detallada: [`docs/architecture-support-tickets.puml`](docs/architecture-support-tickets.puml).
 
 En la ejecución Docker, Nginx sirve el SPA Angular en `localhost:8080`, la API escucha en `localhost:5055` y la API se conecta internamente al SQL Server de Compose. La base principal es `SupportTicketsApp`; `EdenredTest` y los scripts de `/db` permanecen fuera del flujo de conexión de la API.
 
@@ -204,6 +206,18 @@ Los autores históricos conservan el texto original en `CreatedBy`. `CreatedByUs
 
 Parámetros de listado: `status`, `priority`, `q`, `page` y `pageSize`.
 
+## Swagger UI y JWT
+
+Con la API en ejecución, abre `http://localhost:5055/swagger`. Swagger UI muestra el botón **Authorize** porque el documento OpenAPI declara el esquema HTTP Bearer para las operaciones protegidas.
+
+1. Ejecuta el endpoint `POST /api/auth/development-token` con `{ "profile": "agent" }` o `{ "profile": "supervisor" }`.
+2. Copia el valor `accessToken` sin compartirlo ni guardarlo en el repositorio.
+3. Pulsa **Authorize** y pega únicamente el JWT en el campo Bearer.
+4. Ejecuta `GET /api/tickets` u otra operación protegida.
+5. Usa el perfil `supervisor` para `PUT /api/tickets/{id}` y `PATCH /api/tickets/{id}/status`.
+
+El endpoint de token permanece sin requisito Bearer y solo está disponible en Development/Test. Las respuestas `401` indican ausencia o invalidez del token; `403` indica que el rol autenticado no tiene permiso. Los perfiles son sintéticos y no representan autenticación real.
+
 ## Estructura del repositorio
 
 ```text
@@ -258,6 +272,8 @@ Estos scripts no son migraciones EF y no deben ejecutarse sobre `SupportTicketsA
 - [`docs/support-tickets.postman_collection.json`](docs/support-tickets.postman_collection.json): solicitudes Postman.
 - [`docs/trazabilidad.md`](docs/trazabilidad.md): evidencia y pendientes.
 - [`docs/architecture-support-tickets.puml`](docs/architecture-support-tickets.puml): fuente PlantUML.
+- [`docs/architecture-c4.puml`](docs/architecture-c4.puml): diagrama C4 de contexto y contenedores.
+- [`docs/architecture-frontend.puml`](docs/architecture-frontend.puml): diagrama específico del frontend Angular.
 
 ## Producción
 

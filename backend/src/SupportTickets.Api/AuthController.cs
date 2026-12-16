@@ -16,6 +16,9 @@ public sealed class AuthController(
     /// <summary>Issues a synthetic local JWT only in Development/Test environments.</summary>
     [AllowAnonymous]
     [HttpPost("development-token")]
+    [ProducesResponseType(typeof(TokenResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public ActionResult<TokenResponse> DevelopmentToken(DevelopmentTokenRequest request)
     {
         if (!(environment.IsDevelopment() || environment.IsEnvironment("Test")) || !options.DevelopmentIssuerEnabled || issuer is null)
