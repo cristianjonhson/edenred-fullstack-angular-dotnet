@@ -16,4 +16,6 @@ Swagger queda disponible en `http://localhost:5055/swagger`. La cadena SQL Serve
 
 `GET /api/tickets?status=Open&priority=High&q=printer&page=1&pageSize=20`, `GET/POST/PUT /api/tickets/{id}` (POST en `/api/tickets`), `PATCH /api/tickets/{id}/status`, y `GET/POST /api/tickets/{id}/comments`.
 
-Enviar `X-User: user@example.com` para identificar al creador; si falta se usa `anonymous@local`. Las transiciones deben ser `Open -> InProgress -> Resolved -> Closed`.
+Enviar `X-User: user@example.com` para identificar al creador simulado; si falta se usa `anonymous@local`. El cliente puede cambiar esta cabecera, por lo que no autentica ni autoriza y no debe usarse como seguridad en producción. Las transiciones deben ser `Open -> InProgress -> Resolved -> Closed`.
+
+La colección opcional de Postman está en `docs/support-tickets.postman_collection.json`. Sus solicitudes de creación y modificación escriben datos: ejecútalas solo contra un entorno de pruebas.

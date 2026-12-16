@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using System.Reflection;
 
 using Microsoft.EntityFrameworkCore;
 using SupportTickets.Api;
@@ -10,7 +11,10 @@ builder.Services.AddControllers()
     .AddJsonOptions(options =>
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(options =>
+    options.IncludeXmlComments(Path.Combine(
+        AppContext.BaseDirectory,
+        $"{Assembly.GetExecutingAssembly().GetName().Name}.xml")));
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddScoped<ITicketService, TicketService>();
 var origins = builder.Configuration.GetSection("Cors:Origins").GetChildren()

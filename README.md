@@ -98,7 +98,7 @@ curl -X POST 'http://localhost:5055/api/tickets/{id}/comments' \
   -d '{"text":"Se inició la investigación."}'
 ```
 
-Los POST/PUT reciben DTOs, no entidades completas. `X-User` se usa como identidad simulada; por sí solo no autentica ni autoriza. La autenticación/autorización real no está implementada en esta prueba: para producción se propone ASP.NET Core `JwtBearer` integrado con un IdP OIDC corporativo, validación de issuer/audience/scopes y políticas por roles. Esa integración requiere elegir el IdP, registrar la aplicación y proporcionar sus parámetros mediante configuración externa.
+Los POST/PUT reciben DTOs, no entidades completas. `X-User` se usa como identidad simulada: el cliente puede modificar esa cabecera y el servidor no puede considerarla prueba de identidad. Por sí solo no autentica ni autoriza y no es una solución válida para producción. La autenticación/autorización real no está implementada en esta prueba: para producción se propone ASP.NET Core `JwtBearer` integrado con un IdP OIDC corporativo, validación de issuer/audience/scopes y políticas por roles. Esa integración requiere elegir el IdP, registrar la aplicación y proporcionar sus parámetros mediante configuración externa.
 
 ## Calidad y límites
 
