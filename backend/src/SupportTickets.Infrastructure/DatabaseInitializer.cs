@@ -32,25 +32,32 @@ public static class DatabaseInitializer
     {
         var tickets = await db.Tickets.Where(ticket => ticket.CreatedByUserId == null).ToListAsync();
         var comments = await db.Comments.Where(comment => comment.CreatedByUserId == null).ToListAsync();
-        foreach (var legacyAuthor in tickets.Select(ticket => ticket.CreatedBy)
-                     .Concat(comments.Select(comment => comment.CreatedBy))
-                     .Where(value => !string.IsNullOrWhiteSpace(value))
-                     .Distinct(StringComparer.OrdinalIgnoreCase))
-        {
-            var user = await db.Users.SingleOrDefaultAsync(item => item.Subject == legacyAuthor);
-            if (user is null)
-            {
-                user = new User(legacyAuthor, legacyAuthor, legacyAuthor, UserRole.Agent);
-                await db.Users.AddAsync(user);
-            }
+        var users = await db.Users.ToListAsync();
+        var legacyAuthors = tickets.Select(ticket => ticket.CreatedBy)
+            .Concat(comments.Select(comment => comment.CreatedBy))
+            .Where(value => !string.IsNullOrWhiteSpace(value))
+            .Select(NormalizeAuthor)
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
 
-            foreach (var ticket in tickets.Where(ticket => string.Equals(ticket.CreatedBy, legacyAuthor, StringComparison.OrdinalIgnoreCase)))
+        foreach (var legacyAuthor in legacyAuthors)
+        {
+            var matches = users.Where(user => NormalizeAuthor(user.Subject) == legacyAuthor).ToList();
+            if (matches.Count != 1)
+                continue;
+
+            var user = matches[0];
+
+            foreach (var ticket in tickets.Where(ticket => NormalizeAuthor(ticket.CreatedBy) == legacyAuthor))
                 ticket.LinkAuthor(user);
-            foreach (var comment in comments.Where(comment => string.Equals(comment.CreatedBy, legacyAuthor, StringComparison.OrdinalIgnoreCase)))
+            foreach (var comment in comments.Where(comment => NormalizeAuthor(comment.CreatedBy) == legacyAuthor))
                 comment.LinkAuthor(user);
         }
 
         if (tickets.Count > 0 || comments.Count > 0)
             await db.SaveChangesAsync();
     }
+
+    private static string NormalizeAuthor(string value)
+        => value.Trim().ToUpperInvariant();
 }

@@ -34,12 +34,15 @@ test("agent can list, filter, create and comment on a ticket", async ({ page }) 
 
 test("agent cannot change status and receives a backend 403", async ({ page }) => {
   await page.goto("/login");
+  const tokenResponse = page.waitForResponse(
+    (response) => response.url().endsWith("/api/auth/development-token") && response.request().method() === "POST",
+  );
   await page.getByRole("button", { name: "Agente" }).click();
+  const token = (await (await tokenResponse).json()).accessToken as string;
   await page.getByRole("link").filter({ hasText: "Printer not working" }).click();
   await expect(page.getByText("Solo un supervisor puede cambiar el estado.")).toBeVisible();
 
-  const result = await page.evaluate(async () => {
-    const token = localStorage.getItem("support-tickets.access-token");
+  const result = await page.evaluate(async (token) => {
     const tickets = await fetch("http://127.0.0.1:5059/api/tickets?page=1&pageSize=1", {
       headers: { Authorization: `Bearer ${token}` },
     }).then((response) => response.json());
@@ -48,7 +51,7 @@ test("agent cannot change status and receives a backend 403", async ({ page }) =
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify({ status: "InProgress" }),
     }).then((response) => response.status);
-  });
+  }, token);
   expect(result).toBe(403);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: "docs/ui-screenshots/ticket-forbidden-mobile.png", fullPage: true });

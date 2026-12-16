@@ -8,6 +8,7 @@ import { authInterceptor } from "./auth.interceptor";
 describe("authInterceptor", () => {
   let http: HttpClient;
   let controller: HttpTestingController;
+  let auth: AuthService;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -19,15 +20,21 @@ describe("authInterceptor", () => {
     });
     http = TestBed.inject(HttpClient);
     controller = TestBed.inject(HttpTestingController);
+    auth = TestBed.inject(AuthService);
   });
 
   afterEach(() => {
-    localStorage.removeItem("support-tickets.access-token");
     controller.verify();
   });
 
+  function authenticate() {
+    auth.login("agent").subscribe();
+    controller.expectOne((request) => request.url.endsWith("/api/auth/development-token"))
+      .flush({ accessToken: "test-token", tokenType: "Bearer", expiresIn: 3600 });
+  }
+
   it("adds the validated session token as Bearer", () => {
-    localStorage.setItem("support-tickets.access-token", "test-token");
+    authenticate();
     http.get("/api/tickets").subscribe();
 
     const request = controller.expectOne("/api/tickets");
@@ -36,12 +43,12 @@ describe("authInterceptor", () => {
   });
 
   it("clears the session after a 401", () => {
-    localStorage.setItem("support-tickets.access-token", "expired-token");
+    authenticate();
     http.get("/api/tickets").subscribe({ error: () => undefined });
 
     controller.expectOne("/api/tickets").flush({}, { status: 401, statusText: "Unauthorized" });
 
-    expect(localStorage.getItem("support-tickets.access-token")).toBeNull();
+    expect(auth.token()).toBeNull();
   });
 
   it("navigates to forbidden after a 403", async () => {

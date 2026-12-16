@@ -24,21 +24,21 @@ interface TokenClaims {
 export class AuthService {
   private http = inject(HttpClient);
   private router = inject(Router);
-  private readonly storageKey = "support-tickets.access-token";
+  private accessToken: string | null = null;
 
   login(profile: "agent" | "supervisor") {
     return this.http
       .post<TokenResponse>(`${environment.apiUrl}/api/auth/development-token`, { profile })
-      .pipe(tap((response) => localStorage.setItem(this.storageKey, response.accessToken)));
+      .pipe(tap((response) => (this.accessToken = response.accessToken)));
   }
 
   logout() {
-    localStorage.removeItem(this.storageKey);
+    this.accessToken = null;
     void this.router.navigateByUrl("/login");
   }
 
   token() {
-    return localStorage.getItem(this.storageKey);
+    return this.accessToken;
   }
 
   claims(): TokenClaims | null {
