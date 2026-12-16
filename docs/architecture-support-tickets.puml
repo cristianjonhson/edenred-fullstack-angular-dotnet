@@ -24,7 +24,7 @@ node "Equipo local" as workstation {
   package "Docker Compose" as compose {
     component "Nginx\nfrontend :8080" as nginx
 
-    package "ASP.NET Core API :5055" as api {
+    package "ASP.NET Core API :8080\nhost:5055" as api {
       component "Controllers\nREST /api" as controllers
       component "Application\nTicketService + DTOs" as application
       component "Domain\nreglas Ticket/Comment/User" as domain
@@ -45,12 +45,12 @@ user --> browser : HTTP
 browser --> nginx : localhost:8080
 nginx --> frontend : sirve SPA compilada
 frontend --> auth : login / logout
-auth --> authentication : token de Development/Test
+auth --> controllers : POST /api/auth/development-token
 frontend --> controllers : REST + Bearer
 controllers --> application : comandos y consultas
 application --> domain : reglas de negocio
 application --> infrastructure : persistencia
-authentication --> infrastructure : resuelve User por Subject
+application --> infrastructure : resuelve/crea User por Subject
 infrastructure --> sql : EF Core / SQL Server
 sql --> volume : datos persistentes
 infrastructure ..> sqlite : proveedor alternativo\nen pruebas aisladas

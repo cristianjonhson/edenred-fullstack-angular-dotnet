@@ -56,8 +56,9 @@ http --> interceptor : cada solicitud
 interceptor --> auth : obtiene token en memoria
 interceptor --> api : Authorization: Bearer
 auth --> api : POST /api/auth/development-token
-api ..> forbidden : HTTP 403
-api ..> login : HTTP 401
+api ..> interceptor : respuestas HTTP 401/403
+interceptor ..> forbidden : redirige tras HTTP 403
+interceptor ..> login : cierra sesión tras HTTP 401
 auth ..> idp : integración futura
 
 note right of ticketsService
