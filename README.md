@@ -205,7 +205,7 @@ Los autores históricos conservan el texto original en `CreatedBy`. `CreatedByUs
 | `GET` | `/api/tickets` | Agent/Supervisor |
 | `GET` | `/api/tickets/{id}` | Agent/Supervisor |
 | `POST` | `/api/tickets` | Agent/Supervisor |
-| `PUT` | `/api/tickets/{id}` | Agent/Supervisor |
+| `PUT` | `/api/tickets/{id}` | Supervisor |
 | `PATCH` | `/api/tickets/{id}/status` | Supervisor |
 | `GET` | `/api/tickets/{id}/comments` | Agent/Supervisor |
 | `POST` | `/api/tickets/{id}/comments` | Agent/Supervisor |
