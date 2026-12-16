@@ -1,177 +1,263 @@
 # Support Tickets
 
-Solución para el examen técnico Fullstack: API REST de tickets en .NET 8, cliente Angular 20, scripts SQL Server y caso de análisis. El enunciado original se conserva localmente como `docs/enunciado_prueba.md`; no se requiere publicarlo junto con la solución.
+Aplicación full stack para la gestión de tickets de soporte. El proyecto contiene una API REST en .NET 8, un cliente Angular 20, persistencia con SQL Server y una alternativa SQLite para pruebas aisladas. Incluye autenticación JWT, autorización por roles, comentarios, transición de estados, pruebas automatizadas y scripts SQL independientes para evaluación.
+
+## Funcionalidades
+
+- Listado paginado y filtrado de tickets por estado, prioridad y texto.
+- Creación y edición de tickets con validación de entrada.
+- Comentarios asociados a tickets.
+- Transiciones de estado controladas por dominio.
+- Autenticación JWT Bearer.
+- Roles `Agent` y `Supervisor`.
+- El rol `Supervisor` puede cambiar estados; `Agent` puede consultar, crear y comentar.
+- Usuarios persistidos por `Subject` estable del JWT.
+- Conservación de `CreatedBy` histórico sin vinculación automática por email.
+- Interfaz responsive con estados de carga, vacío, error, login y acceso denegado.
 
 ## Tecnologías
 
-- Backend: .NET SDK 8.0, ASP.NET Core, EF Core 8 + SQL Server (principal) o SQLite (alternativa), Swagger, xUnit.
-- Frontend: Angular 20 standalone, TypeScript, Reactive Forms, RxJS.
-- SQL: SQL Server (persistencia principal de la API y scripts de evaluación en `/db`).
+| Área | Tecnologías |
+| --- | --- |
+| Backend | .NET 8, ASP.NET Core Web API, C# |
+| Arquitectura | API, Application, Domain, Infrastructure |
+| Persistencia | Entity Framework Core 8, SQL Server, SQLite |
+| Autenticación | JWT Bearer, políticas por rol |
+| API | Swagger/OpenAPI, ProblemDetails |
+| Frontend | Angular 20 standalone, TypeScript, RxJS, Reactive Forms |
+| Pruebas | xUnit, Jasmine/Karma, Playwright/Chromium |
+| Infraestructura | Docker, Docker Compose, Nginx |
 
-El enunciado general menciona .NET 6, pero su sección específica del backend solicita .NET 8; se eligió .NET 8 por ser la instrucción más específica. La API usa SQL Server por defecto y SQLite como alternativa explícita. Los scripts de `/db` usan SQL Server y son un entregable de evaluación independiente; la API no se conecta a `EdenredTest`.
+El proyecto usa .NET 8 porque es la versión indicada específicamente para el backend. Angular requiere Node `>=20.19.0`.
 
 ## Arquitectura
 
-![Arquitectura local de Support Tickets](docs/architecture-support-tickets.png)
+![Arquitectura actual de Support Tickets](docs/architecture-support-tickets.png)
 
-El código PlantUML editable está en [`docs/architecture-support-tickets.puml`](docs/architecture-support-tickets.puml). El diagrama separa el navegador, el frontend Angular servido por Nginx, la API ASP.NET Core, la autenticación JWT, la persistencia EF Core y los almacenes de prueba. `EdenredTest` permanece fuera del flujo de conexión de la API.
+Fuente editable: [`docs/architecture-support-tickets.puml`](docs/architecture-support-tickets.puml).
 
-## Requisitos y ejecución local
+En la ejecución Docker, Nginx sirve el SPA Angular en `localhost:8080`, la API escucha en `localhost:5055` y la API se conecta internamente al SQL Server de Compose. La base principal es `SupportTicketsApp`; `EdenredTest` y los scripts de `/db` permanecen fuera del flujo de conexión de la API.
 
-Backend con SQL Server local (por ejemplo, el servicio SQL Server de Compose publicado en `localhost:1433`):
+## Requisitos
 
-```bash
-cd backend
-dotnet restore SupportTickets.sln
-read -r -s MSSQL_SA_PASSWORD
-export MSSQL_SA_PASSWORD
-export ConnectionStrings__Tickets="Server=localhost,1433;Database=SupportTicketsApp;User Id=sa;Password=${MSSQL_SA_PASSWORD};Encrypt=True;TrustServerCertificate=True"
-read -r -s JWT_SIGNING_KEY
-export Auth__SigningKey="$JWT_SIGNING_KEY"
-dotnet run --project src/SupportTickets.Api --urls http://localhost:5055
-```
+Para ejecución local:
 
-La contraseña se solicita de forma interactiva y no debe guardarse en el repositorio.
+- .NET SDK 8.0.
+- Node.js `>=20.19.0` y npm.
+- Chrome/Chromium para `npm test` y Playwright para `npm run e2e`.
+- SQL Server local si se usa el proveedor SQL Server sin Docker.
 
-Swagger: `http://localhost:5055/swagger`. En ejecución local, `Data Source=tickets.db` es una ruta relativa al directorio de trabajo del proceso; con el comando mostrado desde `backend`, el archivo queda en `backend/tickets.db`. La API valida JWT Bearer; para producción se debe conectar la validación a un IdP OIDC corporativo. Frontend requiere Node `>=20.19.0`; la compilación fue verificada con `nvm use v24.19.0` sin cambiar el alias global:
+Para ejecución con Docker:
 
-```bash
-cd frontend
-npm install
-npm start
-```
+- Docker Engine o Docker Desktop.
+- Docker Compose v2.
+- Una contraseña local para el usuario `sa`.
+- Una clave de firma JWT de desarrollo.
 
-Abrir `http://localhost:4200`. El servicio usa `http://localhost:5055/api/tickets`, configurado en `frontend/src/environments/environment.ts`.
+No guardes contraseñas, claves JWT, tokens ni cadenas de conexión completas en el repositorio.
 
-Pruebas: `cd backend && dotnet test SupportTickets.sln`; frontend: `cd frontend && npm test` con ChromeHeadless disponible.
+## Inicio rápido con Docker
 
-## SQLite local
-
-Para conservar y utilizar el archivo SQLite existente sin migrarlo automáticamente:
-
-```bash
-cd backend
-Database__Provider=Sqlite \
-Database__InitializeSchema=false \
-ConnectionStrings__Tickets='Data Source=tickets.db' \
-dotnet run --project src/SupportTickets.Api --urls http://localhost:5055
-```
-
-`Database__InitializeSchema=false` es intencional para la base SQLite histórica creada con `EnsureCreated`. Ejecutando exactamente el comando anterior, el content root de ASP.NET Core es `backend/src/SupportTickets.Api`, por lo que `Data Source=tickets.db` abre `backend/src/SupportTickets.Api/tickets.db`. Para un archivo SQLite nuevo, usa `Database__InitializeSchema=true`; las migraciones EF crean el esquema y el seed idempotente agrega el ticket de demostración. La migración inicial se probó con ambos proveedores; cada migración futura debe verificarse por separado en SQL Server y SQLite. Los datos SQLite y SQL Server son independientes.
-
-## Docker con SQL Server
-
-Requiere Docker y una contraseña temporal de desarrollo para SQL Server:
-
-```bash
-read -r -s MSSQL_SA_PASSWORD
-export MSSQL_SA_PASSWORD
-read -r -s JWT_SIGNING_KEY
-export JWT_SIGNING_KEY
-docker compose up -d --build
-```
-
-Compose inicia un SQL Server propio en la red Docker, crea `SupportTicketsApp` mediante migraciones EF y persiste sus datos en `supporttickets-sqlserver-data`. El puerto SQL Server se publica solo en `127.0.0.1` para pruebas locales; la API se conecta por la red interna de Compose. La API espera el healthcheck de SQL Server antes de iniciar. No depende de `edenred-sqlserver-test-02` y no utiliza `EdenredTest`.
-
-### Docker local con perfiles sintéticos
-
-Para habilitar explícitamente el login local en la aplicación original (`localhost:8080` y `localhost:5055`), incluye el Compose de desarrollo. No se habilita con `docker compose up` por defecto:
+Esta es la configuración recomendada para probar la aplicación completa con SQL Server y perfiles sintéticos de desarrollo:
 
 ```bash
 read -r -s MSSQL_SA_PASSWORD
 export MSSQL_SA_PASSWORD
 export JWT_SIGNING_KEY="${JWT_SIGNING_KEY:-$(openssl rand -base64 48)}"
-docker compose -f docker-compose.yml -f docker-compose.development.yml up -d --build
+
+docker compose \
+  -f docker-compose.yml \
+  -f docker-compose.development.yml \
+  up -d --build
 ```
 
-En una base nueva, los valores predeterminados aplican las migraciones y ejecutan el seed idempotente en `SupportTicketsApp`. El backend queda en `Development`, habilita `POST /api/auth/development-token` y carga los perfiles sintéticos `agent` y `supervisor` desde `appsettings.Development.json`. Abre `http://localhost:8080/login` y selecciona `Agente` o `Supervisor`.
+Servicios disponibles:
 
-Para una base existente, primero revisa las migraciones y los conteos sin iniciar el backend con inicialización automática. Después arranca con ambas operaciones deshabilitadas:
+| Servicio | URL |
+| --- | --- |
+| Frontend Angular/Nginx | `http://localhost:8080` |
+| API | `http://localhost:5055` |
+| Swagger | `http://localhost:5055/swagger` |
+| SQL Server publicado localmente | `127.0.0.1:1433` |
+| Base de datos | `SupportTicketsApp` |
+
+Abre `http://localhost:8080/login` y selecciona `Agente` o `Supervisor`. El segundo Compose activa `Development`, el endpoint de token sintético y `Database__InitializeData`.
+
+Para detener los servicios sin eliminar datos:
 
 ```bash
-# Ejecutar desde un SQL Server ya levantado; no modifica datos.
-SQLSERVER_CONTAINER=$(docker compose -f docker-compose.yml ps -q sqlserver)
-docker exec -e SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" "$SQLSERVER_CONTAINER" \
-  /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -d SupportTicketsApp \
-  -Q "SELECT MigrationId FROM dbo.__EFMigrationsHistory ORDER BY MigrationId; SELECT COUNT_BIG(*) AS Tickets FROM dbo.Tickets; SELECT COUNT_BIG(*) AS Comments FROM dbo.Comments; SELECT COUNT_BIG(*) AS Users FROM dbo.Users;" -W
-
-DATABASE_INITIALIZE_SCHEMA=false \
-DATABASE_INITIALIZE_DATA=false \
-docker compose -f docker-compose.yml -f docker-compose.development.yml up -d --build
+docker compose \
+  -f docker-compose.yml \
+  -f docker-compose.development.yml \
+  down
 ```
 
-`Database__InitializeSchema=false` evita `MigrateAsync`, y `Database__InitializeData=false` evita el seed. Los autores históricos no se vinculan automáticamente: `CreatedBy` se conserva y `CreatedByUserId` permanece nulo hasta una conciliación explícita. Si faltan migraciones, detén el backend, realiza una revisión/backup y aplica la migración en una ventana controlada; no se ejecuta automáticamente en este escenario.
+No uses `--volumes` salvo que quieras eliminar expresamente `supporttickets-sqlserver-data`.
 
-El emisor sintético solo se activa al incluir `docker-compose.development.yml`; la configuración normal mantiene el emisor deshabilitado. Los tokens son efímeros de desarrollo, el frontend los guarda solo en memoria y no deben sustituir un IdP OIDC ni una clave gestionada en producción.
+La configuración normal (`docker compose up`) mantiene deshabilitado el emisor sintético. El login local requiere incluir explícitamente `docker-compose.development.yml`.
 
-Para detener la aplicación local sin eliminar la base ni el volumen, mantén las variables exportadas y ejecuta:
+## Ejecución local sin Docker
+
+### API con SQL Server
+
+Inicia SQL Server y crea o selecciona `SupportTicketsApp`. Desde `backend`:
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.development.yml down
+cd backend
+dotnet restore SupportTickets.sln
+
+read -r -s MSSQL_SA_PASSWORD
+export MSSQL_SA_PASSWORD
+export ConnectionStrings__Tickets="Server=localhost,1433;Database=SupportTicketsApp;User Id=sa;Password=${MSSQL_SA_PASSWORD};Encrypt=True;TrustServerCertificate=True"
+read -r -s JWT_SIGNING_KEY
+export Auth__SigningKey="$JWT_SIGNING_KEY"
+
+dotnet run --project src/SupportTickets.Api --urls http://localhost:5055
 ```
 
-No uses `--volumes` salvo que quieras eliminar expresamente el volumen local de `SupportTicketsApp`.
+### Frontend
 
-Para la alternativa SQLite en Docker, usa el archivo separado y el volumen SQLite existente:
+En otra terminal:
 
 ```bash
-docker compose -f docker-compose.sqlite.yml up -d --build
+cd frontend
+npm ci
+npm start
 ```
 
-No ejecutes ambos Compose simultáneamente porque publican los mismos puertos. El archivo `docker-compose.sqlite.yml` usa `Database__InitializeSchema=false` para no migrar automáticamente el volumen SQLite histórico. Ninguna opción elimina o recrea el volumen existente.
+Abre `http://localhost:4200`. El entorno local apunta por defecto a `http://localhost:5055` y se puede cambiar con `globalThis.__SUPPORT_TICKETS_API_URL__` antes de cargar la aplicación.
 
-La cadena de conexión SQL Server usa `Encrypt=True;TrustServerCertificate=True` solo para desarrollo local con el certificado no confiable del contenedor. En producción debe usarse un certificado validado y `TrustServerCertificate=False`. Las variables de entorno pueden quedar visibles en metadatos del contenedor; para producción deben sustituirse por Docker Secrets o un gestor de secretos.
+### SQLite
 
-## Estructura
+SQLite sirve para pruebas y ejecuciones aisladas. Para una base nueva:
 
-- `/backend`: solución por capas `Api`, `Application`, `Domain`, `Infrastructure` y tests.
-- `/frontend`: `core` (HTTP/modelos/interceptor) y feature `tickets` con rutas lazy.
-- `/db`: DDL, cuatro consultas, índices, medición, antipatrón y datos de prueba SQL Server.
-- `/docs`: decisiones, notas frontend, trazabilidad, caso de análisis y guía de entrevista.
+```bash
+cd backend
+Database__Provider=Sqlite \
+Database__InitializeSchema=true \
+Database__InitializeData=true \
+ConnectionStrings__Tickets='Data Source=tickets-e2e.db' \
+dotnet run --project src/SupportTickets.Api --urls http://localhost:5055
+```
 
-## API principal
+Para abrir una base SQLite histórica existente sin migraciones ni seed automáticos:
 
-`POST /api/auth/development-token` solo en Development/Test, `GET /api/tickets?status=Open&priority=High&q=portal&page=1&pageSize=8`, `GET /api/tickets/{id}`, `POST /api/tickets`, `PUT /api/tickets/{id}`, `PATCH /api/tickets/{id}/status`, `GET/POST /api/tickets/{id}/comments`.
+```bash
+cd backend
+Database__Provider=Sqlite \
+Database__InitializeSchema=false \
+Database__InitializeData=false \
+ConnectionStrings__Tickets='Data Source=tickets.db' \
+dotnet run --project src/SupportTickets.Api --urls http://localhost:5055
+```
 
-Ejemplos concretos:
+`Database__InitializeSchema=false` evita `MigrateAsync`; `Database__InitializeData=false` evita seed y cualquier escritura de inicialización. Los datos SQLite son independientes de `SupportTicketsApp`.
+
+## Configuración
+
+La configuración base está en `backend/src/SupportTickets.Api/appsettings.json`. Los valores se pueden reemplazar con variables de entorno usando `__` como separador.
+
+| Variable | Descripción | Valor habitual |
+| --- | --- | --- |
+| `Database__Provider` | Proveedor EF Core | `SqlServer` o `Sqlite` |
+| `Database__InitializeSchema` | Ejecuta migraciones EF | `true` en bases nuevas |
+| `Database__InitializeData` | Ejecuta seed | `true` en bases nuevas |
+| `ConnectionStrings__Tickets` | Conexión de la API | `SupportTicketsApp` |
+| `Auth__SigningKey` | Clave JWT | Obligatoria para ejecutar la API |
+| `Auth__DevelopmentIssuerEnabled` | Habilita tokens sintéticos | Solo `true` en Development/Test |
+| `Cors__Origins__0` | Origen frontend permitido | `http://localhost:4200` |
+| `Cors__Origins__1` | Segundo origen permitido | `http://localhost:8080` |
+
+En una base existente, revisa primero el historial de migraciones y los conteos. No habilites migraciones o seed automáticos sin una revisión y respaldo adecuados.
+
+## Autenticación y autorización
+
+Todos los endpoints de tickets requieren `Authorization: Bearer <JWT>`. En Development/Test se puede obtener un token sintético:
 
 ```bash
 curl -X POST 'http://localhost:5055/api/auth/development-token' \
-  -H 'Content-Type: application/json' -d '{"profile":"agent"}'
-curl 'http://localhost:5055/api/tickets?page=1&pageSize=8' \
-  -H "Authorization: Bearer ${ACCESS_TOKEN}"
-curl -X POST 'http://localhost:5055/api/tickets' \
-  -H 'Content-Type: application/json' -H "Authorization: Bearer ${ACCESS_TOKEN}" \
-  -d '{"title":"No puedo acceder al portal","description":"El portal devuelve un error al iniciar sesión.","priority":"High"}'
-curl -X PATCH 'http://localhost:5055/api/tickets/{id}/status' \
-  -H 'Content-Type: application/json' -H "Authorization: Bearer ${SUPERVISOR_TOKEN}" \
-  -d '{"status":"InProgress"}'
-curl -X POST 'http://localhost:5055/api/tickets/{id}/comments' \
-  -H 'Content-Type: application/json' -H "Authorization: Bearer ${ACCESS_TOKEN}" \
-  -d '{"text":"Se inició la investigación."}'
+  -H 'Content-Type: application/json' \
+  -d '{"profile":"agent"}'
 ```
 
-Los POST/PUT reciben DTOs, no entidades completas. Todos los endpoints de tickets requieren un JWT validado. El emisor local de perfiles sintéticos solo existe en Development/Test y no es autenticación de producción; en producción se debe configurar un IdP OIDC con issuer, audience, firma y claims externos. `X-User` dejó de ser una fuente de identidad y se ignora.
+Perfiles disponibles:
 
-## Calidad y límites
+- `agent`: puede listar, consultar, crear tickets y agregar comentarios.
+- `supervisor`: además puede cambiar estados y ejecutar operaciones protegidas por la política Supervisor.
 
-El middleware implementa errores estructurados 400/401/403/404/409/500, valida inputs y registra excepciones sin exponer trazas. El frontend presenta login local de desarrollo, logout, guard, manejo de 401/403, estados de carga/vacío/error y responsive. `npm test` cubre comportamientos principales y `npm run e2e` cubre Chromium con una API SQLite aislada. `npm audit` reporta vulnerabilidades transitivas de desarrollo; no se ejecutó `npm audit fix --force`. Antes de producción faltan la integración con el IdP corporativo, rotación/gestión productiva de secretos y una política formal de expiración/renovación.
+El endpoint de token sintético devuelve `404` fuera de Development/Test o cuando la bandera está deshabilitada. No autentica personas reales y debe reemplazarse por un IdP OIDC en producción.
 
-Para SQL Server, ejecutar con una herramienta compatible con `GO`, por ejemplo `sqlcmd -S <servidor> -d <base> -i db/01_schema.sql`, después `db/04_test_data.sql` y finalmente `db/02_queries.sql`. `EdenredTest` es la base de evaluación de scripts, separada de `SupportTicketsApp`, que usa la API. La migración `LinkUsersToAuthoredContent` es de EF y agrega `Users`/FK nullable conservando temporalmente `CreatedBy`; no atribuye automáticamente autores históricos por texto, email o coincidencia normalizada. La operación es idempotente. En esta revisión, `SupportTicketsApp` ya tenía ambas migraciones aplicadas; no se ejecutaron nuevas migraciones sobre bases existentes. `/db` sigue siendo el esquema SQL evaluable independiente.
+Los autores históricos conservan el texto original en `CreatedBy`. `CreatedByUserId` no se completa por coincidencia de texto, email, espacios, mayúsculas o identificadores; cualquier conciliación futura debe ser explícita, revisada e idempotente.
 
-## Prueba manual en Firefox
+## API principal
 
-Con los servicios activos, abrir `http://localhost:8080` en Firefox. Para probar el flujo:
+| Método | Ruta | Acceso |
+| --- | --- | --- |
+| `POST` | `/api/auth/development-token` | Development/Test solamente |
+| `GET` | `/api/tickets` | Agent/Supervisor |
+| `GET` | `/api/tickets/{id}` | Agent/Supervisor |
+| `POST` | `/api/tickets` | Agent/Supervisor |
+| `PUT` | `/api/tickets/{id}` | Agent/Supervisor |
+| `PATCH` | `/api/tickets/{id}/status` | Supervisor |
+| `GET` | `/api/tickets/{id}/comments` | Agent/Supervisor |
+| `POST` | `/api/tickets/{id}/comments` | Agent/Supervisor |
 
-1. Confirmar que el listado muestra el ticket seed y que aparece el estado de carga antes de renderizar los datos.
-2. Usar `Buscar`, seleccionar `Estado` y `Prioridad`, pulsar `Filtrar` y confirmar que la lista cambia. Crear más de ocho tickets para comprobar `Anterior` y `Siguiente`.
-3. Completar `Nuevo ticket` con un título menor de 5 caracteres o descripción menor de 10; confirmar los mensajes de validación y que no se envía la solicitud.
-4. Crear un ticket válido y confirmar el mensaje de éxito y su aparición en el listado.
-5. Abrir el ticket desde el listado; verificar título, descripción, prioridad y comentarios.
-6. Escribir un comentario válido y confirmar que aparece con usuario y fecha. Probar un comentario vacío o de un carácter para verificar validación.
-7. Cambiar el estado de `Open` a `InProgress`, volver al listado y abrir el detalle para confirmar persistencia. Probar una transición no permitida, si se fuerza desde otra herramienta, para observar el mensaje de conflicto.
-8. Detener temporalmente la API o usar una URL inválida solo en un entorno de prueba para comprobar el mensaje de error de comunicación; restaurar después `http://localhost:5055`.
+Parámetros de listado: `status`, `priority`, `q`, `page` y `pageSize`.
 
-Después de configurar SQL Server como proveedor principal, la prueba manual en Firefox observó visualmente lo siguiente: el listado mostró el ticket `prueba desde firefox sql server`; se consultó su detalle en escritorio y móvil; el detalle mostró un comentario y el estado `InProgress`; en móvil, el filtro de prioridad `High` mostró ese ticket; y el formulario vacío mostró mensajes de validación para título y descripción. Esta evidencia visual no demuestra por sí sola la creación, actualización, publicación del comentario, cambio de estado ni persistencia; esas comprobaciones corresponden a las pruebas HTTP y de persistencia documentadas por separado. La ejecución automatizada en Firefox no está configurada.
+## Estructura del repositorio
 
-Ver `docs/authentication.md`, `docs/trazabilidad.md` y `docs/guia-entrevista.md` para configuración, pruebas y límites. Las capturas reproducibles están en `docs/ui-screenshots/`.
+```text
+backend/
+  src/
+    SupportTickets.Api/            API, JWT, Swagger y configuración
+    SupportTickets.Application/    casos de uso, servicios y DTOs
+    SupportTickets.Domain/         entidades y reglas de negocio
+    SupportTickets.Infrastructure/ EF Core, repositorios y migraciones
+  tests/SupportTickets.Tests/      pruebas unitarias e integración
+frontend/
+  src/app/core/                    autenticación, guards e interceptores
+  src/app/features/auth/           login y acceso denegado
+  src/app/features/tickets/        listado y detalle de tickets
+  e2e/                             pruebas Playwright
+db/                                scripts SQL Server independientes
+docs/                              arquitectura, decisiones y trazabilidad
+```
+
+## Pruebas y calidad
+
+```bash
+dotnet build backend/SupportTickets.sln
+dotnet test backend/SupportTickets.sln
+
+cd frontend
+npm ci
+npm run build
+npm test
+npm run e2e
+```
+
+Las pruebas E2E levantan una API temporal con SQLite y no usan `SupportTicketsApp` ni `EdenredTest`. Las pruebas que escriben datos deben ejecutarse únicamente en entornos aislados.
+
+## Scripts SQL
+
+`/db` es un entregable independiente para SQL Server:
+
+1. `01_schema.sql`: crea el esquema evaluable.
+2. `04_test_data.sql`: carga datos de prueba.
+3. `02_queries.sql`: ejecuta consultas solicitadas.
+4. `03_performance.md`: documenta índices, medición y antipatrón.
+
+Estos scripts no son migraciones EF y no deben ejecutarse sobre `SupportTicketsApp` sin una revisión explícita.
+
+## Documentación adicional
+
+- [`backend/README.md`](backend/README.md): API, configuración y persistencia.
+- [`frontend/README.md`](frontend/README.md): Angular, comandos y E2E.
+- [`docs/authentication.md`](docs/authentication.md): JWT, roles y limitaciones.
+- [`docs/support-tickets.postman_collection.json`](docs/support-tickets.postman_collection.json): solicitudes Postman.
+- [`docs/trazabilidad.md`](docs/trazabilidad.md): evidencia y pendientes.
+- [`docs/architecture-support-tickets.puml`](docs/architecture-support-tickets.puml): fuente PlantUML.
+
+## Producción
+
+Antes de producción se requiere integrar un IdP OIDC real, gestionar secretos con Docker Secrets o un gestor externo, usar certificados SQL Server validados, definir rotación y renovación de tokens, revisar la conciliación de autores históricos y configurar observabilidad y backups.
