@@ -124,6 +124,14 @@ docker compose -f docker-compose.yml -f docker-compose.development.yml up -d --b
 
 El emisor sintético solo se activa al incluir `docker-compose.development.yml`; la configuración normal mantiene el emisor deshabilitado. Los tokens son efímeros de desarrollo, el frontend los guarda solo en memoria y no deben sustituir un IdP OIDC ni una clave gestionada en producción.
 
+Para detener la aplicación local sin eliminar la base ni el volumen, mantén las variables exportadas y ejecuta:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.development.yml down
+```
+
+No uses `--volumes` salvo que quieras eliminar expresamente el volumen local de `SupportTicketsApp`.
+
 Para la alternativa SQLite en Docker, usa el archivo separado y el volumen SQLite existente:
 
 ```bash
