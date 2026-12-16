@@ -2,6 +2,12 @@
 
 API REST .NET 8 para tickets de soporte. La solución separa `Api`, `Application`, `Domain` e `Infrastructure`; usa EF Core con SQL Server por defecto o SQLite mediante configuración, y crea datos de ejemplo de forma idempotente.
 
+## Arquitectura
+
+![Arquitectura local de Support Tickets](../docs/architecture-support-tickets.png)
+
+El código fuente del diagrama está en [`../docs/architecture-support-tickets.puml`](../docs/architecture-support-tickets.puml). Muestra el flujo de JWT, las capas de la API, la inicialización EF Core y la separación entre `SupportTicketsApp`, SQLite de pruebas y `EdenredTest`.
+
 ## Ejecutar
 
 ```bash

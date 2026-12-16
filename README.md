@@ -10,6 +10,12 @@ Solución para el examen técnico Fullstack: API REST de tickets en .NET 8, clie
 
 El enunciado general menciona .NET 6, pero su sección específica del backend solicita .NET 8; se eligió .NET 8 por ser la instrucción más específica. La API usa SQL Server por defecto y SQLite como alternativa explícita. Los scripts de `/db` usan SQL Server y son un entregable de evaluación independiente; la API no se conecta a `EdenredTest`.
 
+## Arquitectura
+
+![Arquitectura local de Support Tickets](docs/architecture-support-tickets.png)
+
+El código PlantUML editable está en [`docs/architecture-support-tickets.puml`](docs/architecture-support-tickets.puml). El diagrama separa el navegador, el frontend Angular servido por Nginx, la API ASP.NET Core, la autenticación JWT, la persistencia EF Core y los almacenes de prueba. `EdenredTest` permanece fuera del flujo de conexión de la API.
+
 ## Requisitos y ejecución local
 
 Backend con SQL Server local (por ejemplo, el servicio SQL Server de Compose publicado en `localhost:1433`):
