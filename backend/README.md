@@ -16,6 +16,10 @@ API REST para gestionar tickets de soporte. Está implementada con ASP.NET Core 
 
 Vista C4: [`../docs/architecture-c4.png`](../docs/architecture-c4.png). El diagrama técnico detallado está en [`../docs/architecture-support-tickets.puml`](../docs/architecture-support-tickets.puml) y muestra el flujo de JWT, las capas de la API y la separación entre `SupportTicketsApp`, SQLite de pruebas y `EdenredTest`.
 
+![Arquitectura interna del backend](../docs/architecture-backend.png)
+
+Fuente editable: [`../docs/architecture-backend.puml`](../docs/architecture-backend.puml). El backend separa transporte HTTP, autenticación, casos de uso, dominio y persistencia mediante `ITicketRepository`; `SupportTicketsApp` es el proveedor SQL Server principal y SQLite se utiliza en pruebas aisladas.
+
 ## Tecnologías
 
 - .NET 8 / ASP.NET Core Web API.

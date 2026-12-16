@@ -38,6 +38,8 @@ Vista C4 de contexto y contenedores: [`docs/architecture-c4.png`](docs/architect
 
 Vista técnica detallada: [`docs/architecture-support-tickets.puml`](docs/architecture-support-tickets.puml).
 
+Vista interna del backend por capas: [`docs/architecture-backend.png`](docs/architecture-backend.png). Fuente: [`docs/architecture-backend.puml`](docs/architecture-backend.puml).
+
 En la ejecución Docker, Nginx sirve el SPA Angular en `localhost:8080`, la API escucha en `localhost:5055` y la API se conecta internamente al SQL Server de Compose. La base principal es `SupportTicketsApp`; `EdenredTest` y los scripts de `/db` permanecen fuera del flujo de conexión de la API.
 
 ## Requisitos
@@ -273,6 +275,7 @@ Estos scripts no son migraciones EF y no deben ejecutarse sobre `SupportTicketsA
 - [`docs/trazabilidad.md`](docs/trazabilidad.md): evidencia y pendientes.
 - [`docs/architecture-support-tickets.puml`](docs/architecture-support-tickets.puml): fuente PlantUML.
 - [`docs/architecture-c4.puml`](docs/architecture-c4.puml): diagrama C4 de contexto y contenedores.
+- [`docs/architecture-backend.puml`](docs/architecture-backend.puml): diagrama interno del backend.
 - [`docs/architecture-frontend.puml`](docs/architecture-frontend.puml): diagrama específico del frontend Angular.
 
 ## Producción
