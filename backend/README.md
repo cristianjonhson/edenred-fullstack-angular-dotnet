@@ -129,6 +129,7 @@ export JWT_SIGNING_KEY
 Para habilitar el login sintético local:
 
 ```bash
+docker compose \
   -f docker-compose.yml \
   -f docker-compose.development.yml \
   up -d --build
@@ -195,6 +196,8 @@ No ejecutes migraciones ni pruebas de escritura sobre `SupportTicketsApp` o `Ede
 ## Pruebas
 
 ```bash
+dotnet build SupportTickets.sln
+dotnet test SupportTickets.sln
 ```
 
 La suite cubre dominio, autenticación, autorización `401/403`, persistencia de usuarios, migración conservadora e idempotencia.
