@@ -28,6 +28,7 @@ export interface Ticket {
   createdAt: string;
   updatedAt: string;
   createdBy: string;
+  createdByUserId: string | null;
 }
 export interface Comment {
   id: string;
@@ -35,6 +36,7 @@ export interface Comment {
   text: string;
   createdAt: string;
   createdBy: string;
+  createdByUserId: string | null;
 }
 export interface Page<T> {
   items: T[];

@@ -84,10 +84,11 @@ public sealed class TicketService(ITicketRepository repository, ILogger<TicketSe
 
     private static TicketResponse Map(Ticket ticket)
         => new(ticket.Id, ticket.Title, ticket.Description, ticket.Priority, ticket.Status,
-            AsUtc(ticket.CreatedAt), AsUtc(ticket.UpdatedAt), ticket.CreatedBy);
+            AsUtc(ticket.CreatedAt), AsUtc(ticket.UpdatedAt), ticket.CreatedBy, ticket.CreatedByUserId);
 
     private static CommentResponse Map(Comment comment)
-        => new(comment.Id, comment.TicketId, comment.Text, AsUtc(comment.CreatedAt), comment.CreatedBy);
+        => new(comment.Id, comment.TicketId, comment.Text, AsUtc(comment.CreatedAt), comment.CreatedBy,
+            comment.CreatedByUserId);
 
     private static DateTime AsUtc(DateTime value)
         => DateTime.SpecifyKind(value, DateTimeKind.Utc);

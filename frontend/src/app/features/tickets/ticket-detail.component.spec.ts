@@ -16,6 +16,7 @@ const ticket: Ticket = {
   createdAt: "2026-12-16T10:00:00Z",
   updatedAt: "2026-12-16T10:00:00Z",
   createdBy: "operator@example.test",
+  createdByUserId: null,
 };
 
 const comment: Comment = {
@@ -24,6 +25,7 @@ const comment: Comment = {
   text: "Access logs were requested.",
   createdAt: "2026-12-16T10:05:00Z",
   createdBy: "operator@example.test",
+  createdByUserId: null,
 };
 
 describe("TicketDetailComponent", () => {

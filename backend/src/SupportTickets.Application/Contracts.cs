@@ -47,14 +47,16 @@ public sealed record TicketResponse(
     TicketStatus Status,
     DateTime CreatedAt,
     DateTime UpdatedAt,
-    string CreatedBy);
+    string CreatedBy,
+    Guid? CreatedByUserId);
 
 public sealed record CommentResponse(
     Guid Id,
     Guid TicketId,
     string Text,
     DateTime CreatedAt,
-    string CreatedBy);
+    string CreatedBy,
+    Guid? CreatedByUserId);
 
 public sealed record AuthenticatedUser(
     string Subject,

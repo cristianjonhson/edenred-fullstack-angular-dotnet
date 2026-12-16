@@ -40,11 +40,13 @@ public sealed class ApiAuthorizationTests
             Assert.Equal(HttpStatusCode.OK, create.StatusCode);
             var created = await create.Content.ReadFromJsonAsync<TicketPayload>();
             Assert.Equal("agent", created!.CreatedBy);
+            Assert.NotEqual(Guid.Empty, created.CreatedByUserId);
 
             var comment = await client.PostAsJsonAsync($"/api/tickets/{created.Id}/comments", new { text = "Authenticated comment" });
             Assert.Equal(HttpStatusCode.OK, comment.StatusCode);
             var createdComment = await comment.Content.ReadFromJsonAsync<CommentPayload>();
             Assert.Equal("agent", createdComment!.CreatedBy);
+            Assert.Equal(created.CreatedByUserId, createdComment.CreatedByUserId);
 
             var forbidden = await client.PatchAsJsonAsync($"/api/tickets/{created!.Id}/status", new { status = "InProgress" });
             Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
@@ -88,8 +90,8 @@ public sealed class ApiAuthorizationTests
 
     private static AuthenticationHeaderValue Bearer(string token) => new("Bearer", token);
 
-    private sealed record TicketPayload(Guid Id, string CreatedBy);
-    private sealed record CommentPayload(Guid Id, string CreatedBy);
+    private sealed record TicketPayload(Guid Id, string CreatedBy, Guid? CreatedByUserId);
+    private sealed record CommentPayload(Guid Id, string CreatedBy, Guid? CreatedByUserId);
 
     private sealed class ApiFactory(string database) : WebApplicationFactory<Program>
     {

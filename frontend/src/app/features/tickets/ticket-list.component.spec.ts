@@ -14,6 +14,7 @@ const ticket: Ticket = {
   createdAt: "2026-12-16T10:00:00Z",
   updatedAt: "2026-12-16T10:00:00Z",
   createdBy: "operator@example.test",
+  createdByUserId: null,
 };
 
 const page = (items: Ticket[]): Page<Ticket> => ({
