@@ -79,9 +79,17 @@ describe("TicketListComponent", () => {
     fixture.detectChanges();
     expect(fixture.componentInstance.listError).toContain("HTTP 500");
 
-    fixture.componentInstance.load();
+    (fixture.nativeElement.querySelector(".error-state button") as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(fixture.componentInstance.listError).toBe("");
     expect(fixture.componentInstance.data?.items.length).toBe(1);
+  });
+
+  it("shows a validation message for a bad list request", () => {
+    api.list.and.returnValue(throwError(() => ({ status: 400 })));
+
+    fixture.componentInstance.load();
+
+    expect(fixture.componentInstance.listError).toBe("Revisa los datos ingresados.");
   });
 });

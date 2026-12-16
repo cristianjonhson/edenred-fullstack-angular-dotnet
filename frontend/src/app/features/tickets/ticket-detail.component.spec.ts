@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { ActivatedRoute } from "@angular/router";
-import { of } from "rxjs";
+import { of, throwError } from "rxjs";
 import { TicketDetailComponent } from "./ticket-detail.component";
 import { TicketsService } from "../../core/tickets.service";
 import { Comment, Ticket } from "../../core/models";
@@ -75,5 +75,14 @@ describe("TicketDetailComponent", () => {
 
     expect(api.addComment).toHaveBeenCalledWith("ticket-1", "More information.");
     expect(fixture.componentInstance.comments.length).toBe(2);
+  });
+
+  it("shows a specific message when the ticket does not exist", () => {
+    api.get.and.returnValue(throwError(() => ({ status: 404 })));
+    const errorFixture = TestBed.createComponent(TicketDetailComponent);
+
+    errorFixture.detectChanges();
+
+    expect(errorFixture.componentInstance.error).toBe("Ticket no encontrado.");
   });
 });
