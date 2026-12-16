@@ -9,7 +9,7 @@ Este documento es una propuesta para el escenario logístico del examen. No desc
 3. El sistema registra cada cambio con usuario, fecha, valor anterior y nuevo.
 4. Se puede consultar el historial por incidencia y por entrega.
 5. La API expone operaciones para el portal web y consumidores terceros.
-6. El sistema soporta 10.000 incidencias diarias con p95 de lectura menor a 500 ms.
+6. Objetivo de capacidad: soportar 10.000 incidencias diarias con p95 de lectura menor a 500 ms, pendiente de validación mediante una prueba de carga representativa.
 7. Toda llamada requiere autenticación y autorización por rol.
 8. Los datos sensibles se cifran en tránsito y se auditan accesos relevantes.
 
@@ -20,6 +20,12 @@ Supongo que existe un identificador único de entrega, que el portal Java permit
 Preguntas: ¿cuál es el SLA por tipo de incidencia? ¿Qué estados y transiciones exactos existen? ¿Qué campos expone el legado y con qué disponibilidad? ¿Se requiere adjuntar fotos y cuál es su retención? ¿Qué proveedor OIDC y roles son oficiales? ¿Qué datos deben anonimizarse? ¿Qué consumidores necesitan eventos en tiempo real?
 
 ## Propuesta técnica
+
+### Estado de verificación del rendimiento
+
+El objetivo de 10.000 incidencias diarias y p95 de lectura menor a 500 ms no está verificado actualmente. El repositorio no contiene una prueba de carga ejecutada ni resultados medidos que demuestren ese umbral. `db/03_performance.md` documenta índices y un método de medición, pero no constituye evidencia de cumplimiento.
+
+Antes de declarar el requisito cumplido se debe ejecutar una prueba con datos representativos, concurrencia y picos definidos, medir p50/p95/p99, tasa de errores, throughput, CPU, memoria, lecturas lógicas y planes de ejecución, y conservar el informe con fecha, versión y configuración. Hasta entonces, el valor debe tratarse como objetivo de aceptación pendiente.
 
 Un monolito modular .NET detrás de API Gateway expone un módulo de incidencias y un BFF para el front. PostgreSQL/SQL Server guarda incidencias y una tabla append-only de auditoría; almacenamiento de objetos guarda evidencias. Un adaptador de legado consulta su API/endpoint de lectura con timeout, circuit breaker y caché corta. Para integraciones y auditoría no bloqueante se usa un broker con eventos versionados y outbox transaccional.
 
