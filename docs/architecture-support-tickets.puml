@@ -1,6 +1,6 @@
 @startuml architecture-support-tickets
 
-title Support Tickets - arquitectura local y flujo de autenticacion
+title Support Tickets - arquitectura actual
 
 skinparam backgroundColor #F7FAF9
 skinparam shadowing false
@@ -18,34 +18,57 @@ actor "Usuario" as user
 node "Equipo local" as workstation {
   node "Navegador" as browser {
     component "Angular 20\nstandalone UI" as frontend
-    component "AuthService\naccess token en memoria" as auth
+    component "AuthService\ntoken en memoria" as auth
   }
 
   package "Docker Compose" as compose {
     component "Nginx\nfrontend :8080" as nginx
-    component "ASP.NET Core API\nbackend :5055" as api
-    component "JWT Bearer\n+ perfiles Development/Test" as jwt
-    component "EF Core\nDatabaseInitializer" as ef
+
+    package "ASP.NET Core API :5055" as api {
+      component "Controllers\nREST /api" as controllers
+      component "Application\nTicketService + DTOs" as application
+      component "Domain\nreglas Ticket/Comment/User" as domain
+      component "Authentication\nJWT Bearer + roles" as authentication
+      component "Infrastructure\nEF Core + inicializador" as infrastructure
+    }
+
     database "SQL Server\nSupportTicketsApp" as sql
+    storage "supporttickets-sqlserver-data\nvolumen persistente" as volume
   }
 }
 
-database "SQLite temporal\npruebas unitarias/E2E" as sqlite
-database "EdenredTest\nesquema SQL evaluable\nfuera de la API" as evaluation
+database "SQLite temporal\nunitarias y E2E" as sqlite
+database "EdenredTest\n/scripts SQL evaluables" as evaluation
+cloud "IdP OIDC corporativo\npendiente para producción" as idp
 
-user --> browser : abre login y usa tickets
-browser --> nginx : HTTP localhost:8080
-nginx --> frontend : sirve SPA
-frontend --> auth : login/logout\ny permisos visuales
-auth --> api : POST /api/auth/development-token\nBearer en memoria
-frontend --> api : REST /api/tickets\nGET/POST/PUT/PATCH/comments
-api --> jwt : valida issuer, audience, firma, exp y rol
-api --> ef : migraciones/seed/linking\nsegun configuracion
-ef --> sql : EF Core / SQL Server
-api ..> sqlite : proveedor alternativo\nsolo en pruebas o desarrollo
-evaluation ..> api : no es destino de conexion
+user --> browser : HTTP
+browser --> nginx : localhost:8080
+nginx --> frontend : sirve SPA compilada
+frontend --> auth : login / logout
+auth --> authentication : token de Development/Test
+frontend --> controllers : REST + Bearer
+controllers --> application : comandos y consultas
+application --> domain : reglas de negocio
+application --> infrastructure : persistencia
+authentication --> infrastructure : resuelve User por Subject
+infrastructure --> sql : EF Core / SQL Server
+sql --> volume : datos persistentes
+infrastructure ..> sqlite : proveedor alternativo\nen pruebas aisladas
+evaluation ..> infrastructure : independiente\nno recibe migraciones EF
+authentication ..> idp : integración futura\nproducción
 
-note right of jwt : El emisor sintetico solo se activa con Development/Test y la bandera Auth:DevelopmentIssuerEnabled.
-note bottom of ef : Database:InitializeSchema controla migraciones. Database:InitializeData controla seed y vinculacion de autores historicos.
+note right of authentication
+  El emisor sintético y el endpoint
+  /api/auth/development-token solo
+  se habilitan en Development/Test.
+  Producción debe usar un IdP OIDC.
+end note
+
+note bottom of infrastructure
+  Database:InitializeSchema controla migraciones.
+  Database:InitializeData controla seed.
+  Los autores históricos conservan CreatedBy;
+  CreatedByUserId queda nulo sin conciliación explícita.
+end note
 
 @enduml
