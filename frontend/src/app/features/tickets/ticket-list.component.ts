@@ -14,9 +14,11 @@ import {
   TicketStatus,
 } from "../../core/models";
 import { TicketsService } from "../../core/tickets.service";
+import { LoadingIndicatorComponent } from "../../shared/components/loading-indicator/loading-indicator.component";
+import { trimmedLength } from "../../shared/validators/trimmed-length.validator";
 @Component({
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, LoadingIndicatorComponent],
   templateUrl: "./ticket-list.component.html",
 })
 export class TicketListComponent {
@@ -28,16 +30,17 @@ export class TicketListComponent {
       "",
       [
         Validators.required,
-        Validators.minLength(TICKET_FIELD_LIMITS.titleMinLength),
-        Validators.maxLength(TICKET_FIELD_LIMITS.titleMaxLength),
+        trimmedLength(TICKET_FIELD_LIMITS.titleMinLength, TICKET_FIELD_LIMITS.titleMaxLength),
       ],
     ],
     description: [
       "",
       [
         Validators.required,
-        Validators.minLength(TICKET_FIELD_LIMITS.descriptionMinLength),
-        Validators.maxLength(TICKET_FIELD_LIMITS.descriptionMaxLength),
+        trimmedLength(
+          TICKET_FIELD_LIMITS.descriptionMinLength,
+          TICKET_FIELD_LIMITS.descriptionMaxLength,
+        ),
       ],
     ],
     priority: [DEFAULT_TICKET_PRIORITY as Priority],
