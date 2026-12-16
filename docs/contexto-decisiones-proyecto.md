@@ -1,4 +1,4 @@
-# Guía breve de entrevista
+# Contexto y decisiones del proyecto
 
 - **Problema:** construí una API REST para tickets y una pantalla Angular para operar el ciclo completo, además de entregar SQL Server y un análisis separado.
 - **Arquitectura:** la API separa controladores, casos de uso, dominio y persistencia. Elegí esta división porque hace visible el flujo sin introducir complejidad de microservicios.
