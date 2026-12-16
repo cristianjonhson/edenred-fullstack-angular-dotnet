@@ -10,7 +10,7 @@ Requiere Node `>=20.19.0` para Angular 20. La compilación real fue ejecutada co
 - `features/tickets/`: listado/filtrado/creación y detalle/comentarios/estado.
 - Componentes standalone y rutas lazy para reducir código de arranque.
 
-La UI distingue carga, lista vacía, validaciones y errores HTTP; utiliza formularios reactivos, labels y layout responsive. Existe un smoke test del shell Angular; no hay todavía pruebas automatizadas de componentes de tickets ni e2e.
+La UI distingue carga, lista vacía, validaciones y errores HTTP; utiliza formularios reactivos, labels y layout responsive. Las pruebas automatizadas cubren listado, estado vacío, validaciones, error/reintento, detalle y comentarios; no hay pruebas e2e.
 
 ## Mejoras futuras
 
