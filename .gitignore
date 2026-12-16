@@ -16,4 +16,5 @@ frontend/out-tsc/
 .env
 .env.*
 docs/enunciado_prueba.md
+session-*.md
 .DS_Store
