@@ -23,6 +23,7 @@ node "Navegador" as browser {
       component "AuthService\ntoken y claims en memoria" as auth
       component "authGuard\nrutas protegidas" as guard
       component "authInterceptor\nBearer + 401/403" as interceptor
+      component "TicketsService\nAPI de tickets y comentarios" as ticketsService
     }
 
     package "Features" as features {
@@ -37,7 +38,6 @@ node "Navegador" as browser {
 }
 
 cloud "API ASP.NET Core\nhttp://localhost:5055" as api
-database "SQLite temporal\nsolo E2E" as sqlite
 cloud "IdP OIDC\npendiente para producción" as idp
 
 user --> browser : usa la interfaz
@@ -48,8 +48,9 @@ router --> guard : / y /tickets/:id
 guard --> auth : isAuthenticated()
 login --> auth : login(profile)
 app --> auth : currentUser() / logout()
-list --> http : tickets REST
-detail --> http : ticket/comment REST
+list --> ticketsService : listar y filtrar
+detail --> ticketsService : ticket y comentarios
+ticketsService --> http : REST
 login --> http : token sintético
 http --> interceptor : cada solicitud
 interceptor --> auth : obtiene token en memoria
@@ -57,8 +58,13 @@ interceptor --> api : Authorization: Bearer
 auth --> api : POST /api/auth/development-token
 api ..> forbidden : HTTP 403
 api ..> login : HTTP 401
-http ..> sqlite : API E2E aislada
 auth ..> idp : integración futura
+
+note right of ticketsService
+  SQLite solo se usa en la API temporal
+  que levantan las pruebas E2E; no es
+  una dependencia del runtime del navegador.
+end note
 
 note right of auth
   El access token vive solo en memoria.

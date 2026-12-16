@@ -38,7 +38,7 @@ node "Equipo local" as workstation {
 }
 
 database "SQLite temporal\nunitarias y E2E" as sqlite
-database "EdenredTest\n/scripts SQL evaluables" as evaluation
+database "EdenredTest\n/scripts SQL evaluables\nindependiente" as evaluation
 cloud "IdP OIDC corporativo\npendiente para producción" as idp
 
 user --> browser : HTTP
@@ -54,8 +54,12 @@ authentication --> infrastructure : resuelve User por Subject
 infrastructure --> sql : EF Core / SQL Server
 sql --> volume : datos persistentes
 infrastructure ..> sqlite : proveedor alternativo\nen pruebas aisladas
-evaluation ..> infrastructure : independiente\nno recibe migraciones EF
 authentication ..> idp : integración futura\nproducción
+
+note right of evaluation
+  Entregable SQL independiente.
+  La API no se conecta a esta base.
+end note
 
 note right of authentication
   El emisor sintético y el endpoint

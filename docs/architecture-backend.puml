@@ -68,6 +68,12 @@ note right of auth
   Supervisor: cambios de estado.
 end note
 
+note right of api
+  Application, Domain e Infrastructure son
+  librerías cargadas por el mismo proceso
+  SupportTickets.Api; no son servicios separados.
+end note
+
 note bottom of initializer
   InitializeSchema controla migraciones.
   InitializeData controla seed.

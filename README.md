@@ -279,7 +279,7 @@ Estos scripts no son migraciones EF y no deben ejecutarse sobre `SupportTicketsA
 - [`docs/support-tickets.postman_collection.json`](docs/support-tickets.postman_collection.json): solicitudes Postman.
 - [`docs/trazabilidad.md`](docs/trazabilidad.md): evidencia y pendientes.
 - [`docs/architecture-support-tickets.puml`](docs/architecture-support-tickets.puml): fuente PlantUML.
-- [`docs/architecture-c4.puml`](docs/architecture-c4.puml): diagrama C4 de contexto y contenedores.
+- [`docs/architecture-c4.puml`](docs/architecture-c4.puml): diagrama C4 de contenedores del runtime local.
 - [`docs/architecture-backend.puml`](docs/architecture-backend.puml): diagrama interno del backend.
 - [`docs/architecture-frontend.puml`](docs/architecture-frontend.puml): diagrama específico del frontend Angular.
 

@@ -2,35 +2,24 @@
 
 !include <C4/C4_Component>
 
-title Support Tickets - C4 componentes del backend
+title Support Tickets - C4 nivel componentes (API .NET en un proceso)
 
 LAYOUT_WITH_LEGEND()
 
 Person_Ext(client, "Cliente HTTP", "Frontend, Postman o consumidor de la API.")
-ContainerDb_Ext(database, "SupportTicketsApp", "SQL Server + EF Core", "Persistencia principal.")
-ContainerDb_Ext(sqlite, "SQLite temporal", "SQLite", "Pruebas aisladas.")
+ContainerDb_Ext(database, "SupportTicketsApp", "SQL Server", "Persistencia principal.")
 
-Container_Boundary(api, "SupportTickets.Api") {
+Container_Boundary(api, "API REST .NET 8 (un proceso)") {
   Component(middleware, "ExceptionMiddleware", "ASP.NET Core middleware", "Convierte excepciones en respuestas HTTP seguras.")
-  Component(controllers, "Controllers", "ASP.NET Core MVC", "Expone AuthController y TicketsController.")
   Component(authentication, "AuthenticationSetup", "JWT Bearer + Authorization", "Valida issuer, audience, firma, expiración y roles.")
-  Component(swagger, "SwaggerAuthorizationOperationFilter", "Swashbuckle", "Declara Bearer y respuestas 401/403 según [Authorize].")
-}
-
-Container_Boundary(application, "SupportTickets.Application") {
+  Component(controllers, "AuthController + TicketsController", "ASP.NET Core MVC", "Expone los endpoints REST y aplica políticas.")
+  Component(swagger, "Swagger/OpenAPI", "Swashbuckle", "Publica el contrato y el esquema Bearer.")
   Component(service, "TicketService", "Application service", "Coordina casos de uso y mapea DTOs.")
-  Component(repositoryPort, "ITicketRepository", "Puerto de persistencia", "Abstrae consultas y cambios de datos.")
-}
-
-Container_Boundary(domain, "SupportTickets.Domain") {
-  Component(entities, "Ticket, Comment, User", "Entidades", "Estado y relaciones del dominio.")
-  Component(domainRules, "Reglas de dominio", "C#", "Valida transiciones y restricciones.")
-}
-
-Container_Boundary(infrastructure, "SupportTickets.Infrastructure") {
-  Component(repository, "TicketRepository", "EF Core", "Implementa ITicketRepository.")
+  Component(repositoryPort, "ITicketRepository", "Interfaz de Application", "Abstrae consultas y cambios de persistencia.")
+  Component(entities, "Ticket, Comment, User", "Domain entities", "Estado, relaciones y comportamiento del dominio.")
+  Component(repository, "TicketRepository", "Infrastructure + EF Core", "Implementa ITicketRepository.")
   Component(dbContext, "TicketsDbContext", "EF Core DbContext", "Mapea entidades y relaciones.")
-  Component(initializer, "DatabaseInitializer", "EF Core migrations", "Controla migraciones y seed según configuración.")
+  Component(initializer, "DatabaseInitializer", "Infrastructure", "Controla migraciones y seed según configuración.")
 }
 
 Rel(client, middleware, "Solicita recursos", "HTTP/JSON")
@@ -44,8 +33,17 @@ Rel(repositoryPort, repository, "Implementado por")
 Rel(repository, dbContext, "Consulta y persiste")
 Rel(dbContext, entities, "Mapea")
 Rel(initializer, dbContext, "Inicializa")
-Rel(dbContext, database, "Proveedor principal")
-Rel(dbContext, sqlite, "Proveedor alternativo")
+Rel(dbContext, database, "Acceso SQL Server", "SQL Server/TCP")
+
+note right of api
+  Api, Application, Domain e Infrastructure
+  son proyectos/librerías del mismo proceso
+  SupportTickets.Api; no son contenedores
+  desplegables separados.
+
+  SQLite se configura solo para pruebas
+  aisladas y no forma parte de este runtime.
+end note
 
 SHOW_LEGEND()
 

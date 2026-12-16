@@ -2,15 +2,14 @@
 
 !include <C4/C4_Component>
 
-title Support Tickets - C4 componentes del frontend
+title Support Tickets - C4 nivel componentes (Frontend Angular)
 
 LAYOUT_WITH_LEGEND()
 
 Person_Ext(user, "Usuario", "Agente o supervisor.")
 Container_Ext(api, "API REST", ".NET 8", "Tickets, comentarios y autenticación JWT.")
-ContainerDb_Ext(e2eDb, "SQLite temporal", "SQLite", "Usado solo por E2E.")
 
-Container_Boundary(frontend, "Frontend Angular 20") {
+Container_Boundary(frontend, "Frontend Angular 20 (SPA)") {
   Component(app, "AppComponent", "Angular standalone", "Layout principal, sesión visible y RouterOutlet.")
   Component(router, "Angular Router", "Lazy routes", "Carga login, forbidden, listado y detalle.")
   Component(authService, "AuthService", "Injectable", "Solicita token, decodifica claims y mantiene sesión en memoria.")
@@ -18,6 +17,7 @@ Container_Boundary(frontend, "Frontend Angular 20") {
   Component(interceptor, "authInterceptor", "HttpInterceptorFn", "Agrega Bearer y maneja 401/403.")
   Component(authFeatures, "Auth features", "LoginComponent + ForbiddenComponent", "Login sintético y acceso denegado.")
   Component(ticketFeatures, "Ticket features", "List + Detail", "Filtros, paginación, tickets y comentarios.")
+  Component(ticketsService, "TicketsService", "Injectable", "Intermedia entre features de tickets y HttpClient.")
   Component(http, "HttpClient", "Angular HttpClient", "Transporta solicitudes REST.")
 }
 
@@ -27,12 +27,27 @@ Rel(router, authFeatures, "Carga /login y /forbidden")
 Rel(router, guard, "Protege / y /tickets/:id")
 Rel(guard, authService, "Consulta sesión")
 Rel(authFeatures, authService, "Login/logout")
-Rel(ticketFeatures, http, "Solicita datos")
-Rel(http, interceptor, "Pasa por")
-Rel(interceptor, authService, "Obtiene token")
+Rel(ticketFeatures, ticketsService, "Usa")
+Rel(ticketsService, http, "Solicita tickets y comentarios")
 Rel(authService, http, "Solicita token sintético")
-Rel(http, api, "REST + Bearer", "JSON/HTTPS")
-Rel(api, e2eDb, "Solo en ejecución E2E", "SQLite")
+Rel(http, interceptor, "Pasa por")
+Rel(interceptor, authService, "Obtiene token en memoria")
+Rel(interceptor, api, "REST + Bearer", "JSON/HTTP")
+
+note right of authService
+  El access token vive solo en memoria.
+  No se usa localStorage ni sessionStorage.
+  Un refresh requiere iniciar sesión otra vez.
+end note
+
+note bottom of guard
+  Agent: consulta, creación y comentarios.
+  Supervisor: además cambia estados.
+  La autorización definitiva pertenece a la API.
+
+  La API SQLite de E2E es un entorno de prueba
+  externo a esta vista del frontend.
+end note
 
 SHOW_LEGEND()
 
