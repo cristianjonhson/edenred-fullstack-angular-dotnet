@@ -5,7 +5,7 @@
 - La API usa `JwtBearer` y valida issuer, audience, firma HMAC externa, expiración y roles.
 - El emisor `POST /api/auth/development-token` solo está disponible en `Development`/`Test` cuando `Auth:DevelopmentIssuerEnabled=true`; emite perfiles sintéticos allowlisted, no contraseñas ni usuarios reales.
 - En producción este emisor debe permanecer deshabilitado y la validación debe configurarse contra el IdP OIDC corporativo, con issuer/audience, JWKS y claims administrados externamente.
-- La interfaz Angular almacena temporalmente el access token, agrega `Authorization: Bearer`, protege rutas y trata 401/403. El backend es la autoridad efectiva.
+- La interfaz Angular mantiene el access token únicamente en memoria, agrega `Authorization: Bearer`, protege rutas y trata 401/403. Esto reduce persistencia ante robo de almacenamiento, pero un XSS activo aún puede leer el token durante la sesión. El backend es la autoridad efectiva.
 
 ## Permisos
 
@@ -34,12 +34,12 @@ Con los perfiles de `appsettings.Development.json`, solicita tokens sintéticos 
 
 La API agregó `User` con `Id`, `Subject`, `Email`, `DisplayName` y `Role`. `Ticket.CreatedByUserId` y `Comment.CreatedByUserId` son FKs hacia `User`; `Subject` es el identificador estable procedente del JWT. `CreatedBy` se conserva temporalmente como texto de compatibilidad de lectura/persistencia y no es la fuente de autorización.
 
-La migración `LinkUsersToAuthoredContent` agrega columnas nullable y la tabla de usuarios sin borrar los valores anteriores. `DatabaseInitializer` crea usuarios de transición para cada valor textual distinto y enlaza tickets/comentarios. Los valores no vinculables se conservan como usuario sintético con `Subject` igual al valor histórico; deben revisarse antes de endurecer las FKs a `NOT NULL`. No se ejecutó la migración en `SupportTicketsApp` ni `EdenredTest`.
+La migración `LinkUsersToAuthoredContent` agrega columnas nullable y la tabla de usuarios sin borrar los valores anteriores. `DatabaseInitializer` enlaza tickets/comentarios únicamente cuando existe exactamente un `User` preexistente cuyo `Subject` coincide tras `Trim` y comparación ordinal insensible a mayúsculas. Valores vacíos, no reconocidos o ambiguos quedan sin FK y conservan el texto original para conciliación manual. La operación es idempotente. No se ejecutó la migración en `SupportTicketsApp` ni `EdenredTest`.
 
 `/db/01_schema.sql` sigue siendo el entregable SQL independiente con `User`, `Ticket` y `Comment` y FKs por GUID. Las migraciones EF sirven a la API práctica y soportan SQL Server/SQLite mediante rutas verificadas separadamente.
 
 ## Pruebas
 
 - `ApiAuthorizationTests`: 401 sin token, 401 con token inválido, 403 para Agent y 200 para Supervisor.
-- `UserPersistenceTests`: migraciones SQLite aisladas y FKs de ticket/comentario a usuario.
+- `UserPersistenceTests` y `LegacyAuthorMigrationTests`: migraciones SQLite aisladas, FKs, autores con espacios/mayúsculas, valores desconocidos, identificadores no correo, vacíos e idempotencia.
 - `npm run e2e`: login local, listado/filtro, creación, comentario y rechazo de cambio de estado para Agent.

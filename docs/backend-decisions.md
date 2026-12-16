@@ -8,6 +8,6 @@
 - JWT Bearer valida issuer, audience, firma, expiración y rol; el emisor de perfiles sintéticos solo se habilita en Development/Test. Producción debe sustituirlo por un IdP OIDC externo configurado fuera del repositorio.
 - La transición de estado vive en la entidad de dominio para que la regla no dependa del controlador.
 - Los límites de campos y los valores del contrato se centralizan solo donde son estables y reutilizados.
-- `User` relaciona tickets y comentarios mediante FK `CreatedByUserId`; la migración conserva `CreatedBy` durante la transición y la inicialización enlaza autores históricos por `sub` sin confiar en emails mutables.
+- `User` relaciona tickets y comentarios mediante FK `CreatedByUserId`; la migración conserva `CreatedBy` durante la transición y solo enlaza una coincidencia única preexistente tras normalizar espacios/mayúsculas, dejando ambiguos sin FK.
 - Las migraciones EF se ejecutan con `Database:InitializeSchema=true`; la migración de usuarios se probó en SQLite aislado y SQL Server aislado. Las bases existentes no se migraron en esta tarea.
 - Compose exige `MSSQL_SA_PASSWORD` y `JWT_SIGNING_KEY` externos, healthcheck, volumen propio y `TrustServerCertificate=True` limitado al desarrollo.
