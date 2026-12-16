@@ -17,6 +17,7 @@ builder.Services.AddSwaggerGen(options =>
         $"{Assembly.GetExecutingAssembly().GetName().Name}.xml")));
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddScoped<ITicketService, TicketService>();
+builder.Services.AddTicketAuthentication(builder.Configuration, builder.Environment);
 var origins = builder.Configuration.GetSection("Cors:Origins").GetChildren()
     .Select(section => section.Value)
     .Where(value => !string.IsNullOrWhiteSpace(value))
@@ -34,6 +35,8 @@ app.UseMiddleware<ExceptionMiddleware>();
 app.UseSwagger();
 app.UseSwaggerUI();
 app.UseCors(ApiConstants.CorsPolicy);
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapControllers();
 using (var scope = app.Services.CreateScope())
 {

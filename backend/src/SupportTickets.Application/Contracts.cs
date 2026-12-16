@@ -56,6 +56,12 @@ public sealed record CommentResponse(
     DateTime CreatedAt,
     string CreatedBy);
 
+public sealed record AuthenticatedUser(
+    string Subject,
+    string Email,
+    string DisplayName,
+    UserRole Role);
+
 public sealed record PagedResponse<T>(
     IReadOnlyList<T> Items,
     int Page,
@@ -77,6 +83,7 @@ public interface ITicketRepository
     Task SaveAsync(CancellationToken ct);
     Task<IReadOnlyList<Comment>> GetCommentsAsync(Guid ticketId, CancellationToken ct);
     Task AddCommentAsync(Comment comment, CancellationToken ct);
+    Task<User> GetOrCreateUserAsync(AuthenticatedUser identity, CancellationToken ct);
 }
 
 public interface ITicketService
@@ -90,9 +97,9 @@ public interface ITicketService
         CancellationToken ct);
 
     Task<TicketResponse> GetAsync(Guid id, CancellationToken ct);
-    Task<TicketResponse> CreateAsync(CreateTicketRequest request, string user, CancellationToken ct);
+    Task<TicketResponse> CreateAsync(CreateTicketRequest request, AuthenticatedUser identity, CancellationToken ct);
     Task<TicketResponse> UpdateAsync(Guid id, UpdateTicketRequest request, CancellationToken ct);
     Task<TicketResponse> ChangeStatusAsync(Guid id, ChangeStatusRequest request, CancellationToken ct);
-    Task<CommentResponse> AddCommentAsync(Guid id, CreateCommentRequest request, string user, CancellationToken ct);
+    Task<CommentResponse> AddCommentAsync(Guid id, CreateCommentRequest request, AuthenticatedUser identity, CancellationToken ct);
     Task<IReadOnlyList<CommentResponse>> GetCommentsAsync(Guid id, CancellationToken ct);
 }

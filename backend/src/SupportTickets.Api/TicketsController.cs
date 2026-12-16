@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SupportTickets.Application;
 using SupportTickets.Domain;
@@ -6,6 +7,7 @@ namespace SupportTickets.Api;
 
 [ApiController]
 [Route(ApiConstants.TicketsRoute)]
+[Authorize(Policy = AuthenticationSetup.TicketReaderPolicy)]
 public sealed class TicketsController(ITicketService service) : ControllerBase
 {
     /// <summary>Searches tickets using optional filters and server-side pagination.</summary>
@@ -36,16 +38,18 @@ public sealed class TicketsController(ITicketService service) : ControllerBase
     /// <response code="200">Returns the created ticket.</response>
     /// <response code="400">The request body is invalid.</response>
     [HttpPost]
+    [Authorize(Policy = AuthenticationSetup.TicketWriterPolicy)]
     [ProducesResponseType(typeof(TicketResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public Task<TicketResponse> Create(CreateTicketRequest request, CancellationToken ct)
-        => service.CreateAsync(request, UserName(), ct);
+        => service.CreateAsync(request, User.ToAuthenticatedUser(), ct);
 
     /// <summary>Updates the editable fields of a ticket.</summary>
     /// <response code="200">Returns the updated ticket.</response>
     /// <response code="400">The request body is invalid.</response>
     /// <response code="404">The ticket does not exist.</response>
     [HttpPut("{id:guid}")]
+    [Authorize(Policy = AuthenticationSetup.SupervisorPolicy)]
     [ProducesResponseType(typeof(TicketResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -58,6 +62,7 @@ public sealed class TicketsController(ITicketService service) : ControllerBase
     /// <response code="404">The ticket does not exist.</response>
     /// <response code="409">The status transition is not allowed.</response>
     [HttpPatch("{id:guid}/status")]
+    [Authorize(Policy = AuthenticationSetup.SupervisorPolicy)]
     [ProducesResponseType(typeof(TicketResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -79,14 +84,10 @@ public sealed class TicketsController(ITicketService service) : ControllerBase
     /// <response code="400">The request body is invalid.</response>
     /// <response code="404">The ticket does not exist.</response>
     [HttpPost("{id:guid}/comments")]
+    [Authorize(Policy = AuthenticationSetup.TicketWriterPolicy)]
     [ProducesResponseType(typeof(CommentResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public Task<CommentResponse> AddComment(Guid id, CreateCommentRequest request, CancellationToken ct)
-        => service.AddCommentAsync(id, request, UserName(), ct);
-
-    private string UserName()
-        => Request.Headers.TryGetValue(ApiConstants.UserHeader, out var user) && !string.IsNullOrWhiteSpace(user)
-            ? user.ToString()
-            : "anonymous@local";
+        => service.AddCommentAsync(id, request, User.ToAuthenticatedUser(), ct);
 }

@@ -51,4 +51,15 @@ public sealed class TicketRepository(TicketsDbContext db) : ITicketRepository
 
     public Task AddCommentAsync(Comment comment, CancellationToken ct)
         => db.Comments.AddAsync(comment, ct).AsTask();
+
+    public async Task<User> GetOrCreateUserAsync(AuthenticatedUser identity, CancellationToken ct)
+    {
+        var user = await db.Users.SingleOrDefaultAsync(item => item.Subject == identity.Subject, ct);
+        if (user is not null)
+            return user;
+
+        user = new User(identity.Subject, identity.Email, identity.DisplayName, identity.Role);
+        await db.Users.AddAsync(user, ct);
+        return user;
+    }
 }

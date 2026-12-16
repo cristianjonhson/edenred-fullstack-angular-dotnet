@@ -32,6 +32,8 @@ services:
       ConnectionStrings__Tickets: "Server=sqlserver,1433;Database=SupportTicketsApp;User Id=sa;Password=${MSSQL_SA_PASSWORD};Encrypt=True;TrustServerCertificate=True"
       Cors__Origins__0: "http://localhost:4200"
       Cors__Origins__1: "http://localhost:8080"
+      Auth__SigningKey: "${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in the shell before starting Compose}"
+      Auth__DevelopmentIssuerEnabled: "false"
   frontend:
     build: ./frontend
     ports: ["8080:80"]

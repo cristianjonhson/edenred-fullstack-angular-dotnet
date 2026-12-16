@@ -18,7 +18,7 @@
         <h3>Estado</h3>
         <span class="status">{{ ticket.status }}</span>
       </div>
-      <div class="steps">
+       <div class="steps" *ngIf="auth.isSupervisor()">
         <button
           *ngFor="let s of statuses"
           [class.active]="s === ticket!.status"
@@ -27,7 +27,8 @@
         >
           {{ s }}
         </button>
-      </div>
+       </div>
+       <p class="muted" *ngIf="!auth.isSupervisor()">Solo un supervisor puede cambiar el estado.</p>
       <p class="muted">
         Creado por {{ ticket.createdBy }} ·
         {{ ticket.createdAt | date: "dd/MM/yyyy HH:mm" }}
