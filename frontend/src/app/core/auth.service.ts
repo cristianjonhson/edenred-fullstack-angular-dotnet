@@ -16,9 +16,17 @@ interface TokenClaims {
   sub: string;
   email: string;
   name: string;
-  role: UserRole;
+  role?: UserRole;
+  "http://schemas.microsoft.com/ws/2008/06/identity/claims/role"?: UserRole;
   exp: number;
 }
+
+export interface CurrentUser {
+  name: string;
+  role: UserRole;
+}
+
+const roleClaim = "http://schemas.microsoft.com/ws/2008/06/identity/claims/role";
 
 @Injectable({ providedIn: "root" })
 export class AuthService {
@@ -46,8 +54,12 @@ export class AuthService {
     if (!token) return null;
     try {
       const payload = token.split(".")[1];
-      const claims = JSON.parse(atob(payload)) as TokenClaims;
-      return claims.exp * 1000 > Date.now() ? claims : null;
+      const normalized = payload.replace(/-/g, "+").replace(/_/g, "/");
+      const padded = normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "=");
+      const claims = JSON.parse(atob(padded)) as TokenClaims;
+      const role = claims.role ?? claims[roleClaim];
+      if (!role || !["Agent", "Supervisor"].includes(role)) return null;
+      return claims.exp * 1000 > Date.now() ? { ...claims, role } : null;
     } catch {
       return null;
     }
@@ -59,5 +71,10 @@ export class AuthService {
 
   isSupervisor() {
     return this.claims()?.role === "Supervisor";
+  }
+
+  currentUser(): CurrentUser | null {
+    const claims = this.claims();
+    return claims ? { name: claims.name, role: claims.role! } : null;
   }
 }

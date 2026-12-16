@@ -4,6 +4,7 @@ import { ActivatedRoute } from "@angular/router";
 import { of, throwError } from "rxjs";
 import { TicketDetailComponent } from "./ticket-detail.component";
 import { TicketsService } from "../../core/tickets.service";
+import { AuthService } from "../../core/auth.service";
 import { Comment, Ticket } from "../../core/models";
 
 const ticket: Ticket = {
@@ -28,6 +29,7 @@ const comment: Comment = {
 describe("TicketDetailComponent", () => {
   let fixture: ComponentFixture<TicketDetailComponent>;
   let api: jasmine.SpyObj<TicketsService>;
+  let auth: jasmine.SpyObj<AuthService>;
 
   beforeEach(() => {
     api = jasmine.createSpyObj<TicketsService>("TicketsService", [
@@ -40,11 +42,14 @@ describe("TicketDetailComponent", () => {
     api.comments.and.returnValue(of([comment]));
     api.addComment.and.returnValue(of({ ...comment, id: "comment-2" }));
     api.status.and.returnValue(of({ ...ticket, status: "InProgress" }));
+    auth = jasmine.createSpyObj<AuthService>("AuthService", ["isSupervisor"]);
+    auth.isSupervisor.and.returnValue(false);
 
     TestBed.configureTestingModule({
       imports: [TicketDetailComponent],
       providers: [
         { provide: TicketsService, useValue: api },
+        { provide: AuthService, useValue: auth },
         provideHttpClient(),
         {
           provide: ActivatedRoute,
@@ -60,6 +65,23 @@ describe("TicketDetailComponent", () => {
   it("renders the ticket and existing comments", () => {
     expect(fixture.nativeElement.textContent).toContain("Portal access failure");
     expect(fixture.nativeElement.textContent).toContain("Access logs were requested.");
+  });
+
+  it("shows the restriction message to Agent", () => {
+    expect(fixture.nativeElement.textContent).toContain(
+      "Solo un supervisor puede cambiar el estado.",
+    );
+    expect(fixture.nativeElement.querySelector(".steps")).toBeNull();
+  });
+
+  it("shows status controls to Supervisor", () => {
+    auth.isSupervisor.and.returnValue(true);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector(".steps")).not.toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain(
+      "Solo un supervisor puede cambiar el estado.",
+    );
   });
 
   it("does not publish an invalid comment", () => {

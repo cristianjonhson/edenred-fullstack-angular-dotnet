@@ -11,6 +11,8 @@ test("agent can list, filter, create and comment on a ticket", async ({ page }) 
   await page.goto("/login");
   await page.getByRole("button", { name: "Agente" }).click();
   await expect(page.getByRole("heading", { name: "Trabajo visible, resolución rápida." })).toBeVisible();
+  await expect(page.getByText("Development-Agent")).toBeVisible();
+  await expect(page.getByText("Rol: Agent")).toBeVisible();
 
   await page.getByLabel("Buscar").fill("Printer");
   await page.getByRole("button", { name: "Filtrar" }).click();
@@ -55,4 +57,20 @@ test("agent cannot change status and receives a backend 403", async ({ page }) =
   expect(result).toBe(403);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: "docs/ui-screenshots/ticket-forbidden-mobile.png", fullPage: true });
+});
+
+test("supervisor sees the session role, status controls and can log out", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByRole("button", { name: "Supervisor" }).click();
+
+  await expect(page.getByRole("heading", { name: "Trabajo visible, resolución rápida." })).toBeVisible();
+  await expect(page.getByText("Development-Supervisor")).toBeVisible();
+  await expect(page.getByText("Rol: Supervisor")).toBeVisible();
+
+  await page.getByRole("link").filter({ hasText: "Printer not working" }).click();
+  await expect(page.locator(".steps button")).toHaveCount(4);
+  await expect(page.getByText("Solo un supervisor puede cambiar el estado.")).not.toBeVisible();
+
+  await page.getByRole("button", { name: "Salir" }).click();
+  await expect(page).toHaveURL(/\/login$/);
 });

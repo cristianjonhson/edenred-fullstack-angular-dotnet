@@ -61,4 +61,15 @@ describe("authInterceptor", () => {
 
     expect(router.navigateByUrl).toHaveBeenCalledWith("/forbidden");
   });
+
+  it("passes status changes to the backend, which remains authoritative", () => {
+    authenticate();
+    http.patch("/api/tickets/ticket-1/status", { status: "InProgress" }).subscribe({
+      error: () => undefined,
+    });
+
+    const request = controller.expectOne("/api/tickets/ticket-1/status");
+    expect(request.request.method).toBe("PATCH");
+    request.flush({}, { status: 403, statusText: "Forbidden" });
+  });
 });
