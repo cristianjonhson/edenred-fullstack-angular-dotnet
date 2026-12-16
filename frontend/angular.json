@@ -34,26 +34,6 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
-            },
-            "demo": {
-              "optimization": false,
-              "extractLicenses": false,
-              "sourceMap": true,
-              "fileReplacements": [
-                {
-                  "replace": "src/environments/environment.ts",
-                  "with": "src/environments/environment.demo.ts"
-                }
-              ]
-            },
-            "docker-demo": {
-              "fileReplacements": [
-                {
-                  "replace": "src/environments/environment.ts",
-                  "with": "src/environments/environment.docker-demo.ts"
-                }
-              ],
-              "outputHashing": "all"
             }
           },
           "defaultConfiguration": "production"
@@ -64,9 +44,6 @@
             "production": { "buildTarget": "support-tickets:build:production" },
             "development": {
               "buildTarget": "support-tickets:build:development"
-            },
-            "demo": {
-              "buildTarget": "support-tickets:build:demo"
             }
           },
           "defaultConfiguration": "development"

@@ -11,7 +11,7 @@ namespace SupportTickets.Tests;
 public sealed class LegacyAuthorMigrationTests
 {
     [Fact]
-    public async Task Links_only_unique_existing_users_and_preserves_unresolved_authors()
+    public async Task Preserves_all_historical_authors_without_automatic_linking()
     {
         await using var connection = new SqliteConnection("Data Source=:memory:");
         await connection.OpenAsync();
@@ -38,7 +38,8 @@ public sealed class LegacyAuthorMigrationTests
             await db.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO Comments (Id, TicketId, Text, CreatedAt, CreatedBy) VALUES ({knownCommentId}, {knownTicketId}, 'Known legacy comment', {now}, 'EXISTING@example.test')");
             await db.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO Comments (Id, TicketId, Text, CreatedAt, CreatedBy) VALUES ({unknownCommentId}, {unknownTicketId}, 'Unknown legacy comment', {now}, 'unknown@example.test')");
             await db.Database.MigrateAsync();
-            db.Users.Add(new User("existing@example.test", "existing@example.test", "Existing User", UserRole.Agent));
+            db.Users.Add(new User("subject-a", " Existing@Example.test ", "Existing User A", UserRole.Agent));
+            db.Users.Add(new User("subject-b", "existing@example.test", "Existing User B", UserRole.Agent));
             await db.SaveChangesAsync();
         }
 
@@ -53,10 +54,11 @@ public sealed class LegacyAuthorMigrationTests
             Assert.Equal(beforeSecondRun, afterSecondRun);
             Assert.Equal(5, await db.Tickets.CountAsync());
             Assert.Equal(2, await db.Comments.CountAsync());
-            Assert.Equal(1, await db.Users.CountAsync());
-            Assert.Equal(2, await db.Tickets.CountAsync(ticket => ticket.CreatedByUserId != null));
-            Assert.Equal(1, await db.Comments.CountAsync(comment => comment.CreatedByUserId != null));
+            Assert.Equal(2, await db.Users.CountAsync());
+            Assert.Equal(0, await db.Tickets.CountAsync(ticket => ticket.CreatedByUserId != null));
+            Assert.Equal(0, await db.Comments.CountAsync(comment => comment.CreatedByUserId != null));
             Assert.Equal(" Existing@Example.test ", (await db.Tickets.SingleAsync(ticket => ticket.Id == knownTicketId)).CreatedBy);
+            Assert.Equal("existing@example.test", (await db.Tickets.SingleAsync(ticket => ticket.Id == repeatedCaseTicketId)).CreatedBy);
             Assert.Null((await db.Tickets.SingleAsync(ticket => ticket.Id == unknownTicketId)).CreatedByUserId);
             Assert.Null((await db.Tickets.SingleAsync(ticket => ticket.Id == identifierTicketId)).CreatedByUserId);
             Assert.Null((await db.Tickets.SingleAsync(ticket => ticket.Id == blankTicketId)).CreatedByUserId);
@@ -65,7 +67,7 @@ public sealed class LegacyAuthorMigrationTests
     }
 
     [Fact]
-    public async Task Skips_migrations_seed_and_author_linking_when_initialization_is_disabled()
+    public async Task Skips_migrations_and_seed_when_initialization_is_disabled()
     {
         await using var connection = new SqliteConnection("Data Source=:memory:");
         await connection.OpenAsync();

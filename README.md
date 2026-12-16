@@ -45,32 +45,6 @@ Abrir `http://localhost:4200`. El servicio usa `http://localhost:5055/api/ticket
 
 Pruebas: `cd backend && dotnet test SupportTickets.sln`; frontend: `cd frontend && npm test` con ChromeHeadless disponible.
 
-### Demo aislada de autenticación
-
-Para probar los perfiles `Agent` y `Supervisor` sin tocar `SupportTicketsApp`, `EdenredTest` ni los contenedores existentes, usa otra base SQL Server y puertos separados. Sustituye `SupportTicketsDemo_YYYYMMDD` por el nombre de la base temporal que quieras utilizar:
-
-```bash
-cd backend
-read -r -s MSSQL_SA_PASSWORD
-export MSSQL_SA_PASSWORD
-read -r -s JWT_SIGNING_KEY
-export Auth__SigningKey="$JWT_SIGNING_KEY"
-export ASPNETCORE_ENVIRONMENT=Development
-export Auth__DevelopmentIssuerEnabled=true
-export ConnectionStrings__Tickets="Server=localhost,1433;Database=SupportTicketsDemo_YYYYMMDD;User Id=sa;Password=${MSSQL_SA_PASSWORD};Encrypt=True;TrustServerCertificate=True"
-Database__Provider=SqlServer Database__InitializeSchema=true \
-  dotnet run --project src/SupportTickets.Api --urls http://127.0.0.1:5065
-```
-
-En otra terminal, inicia el frontend con su configuración demo, que reemplaza únicamente la URL de la API por `http://127.0.0.1:5065`:
-
-```bash
-cd frontend
-npm start -- --configuration demo --host 127.0.0.1 --port 4301
-```
-
-Abre `http://127.0.0.1:4301/login` y selecciona `Agent` o `Supervisor`. Esta configuración emite tokens sintéticos solo para desarrollo; no debe habilitarse en producción. Detén únicamente los dos procesos de la demo cuando termines.
-
 ## SQLite local
 
 Para conservar y utilizar el archivo SQLite existente sin migrarlo automáticamente:
@@ -126,7 +100,7 @@ DATABASE_INITIALIZE_DATA=false \
 docker compose -f docker-compose.yml -f docker-compose.development.yml up -d --build
 ```
 
-`Database__InitializeSchema=false` evita `MigrateAsync`, y `Database__InitializeData=false` evita el seed y la vinculación automática de autores históricos. La segunda bandera es necesaria porque la vinculación de autores no es una operación de solo lectura. Si faltan migraciones, detén el backend, realiza una revisión/backup y aplica la migración en una ventana controlada; no se ejecuta automáticamente en este escenario.
+`Database__InitializeSchema=false` evita `MigrateAsync`, y `Database__InitializeData=false` evita el seed. Los autores históricos no se vinculan automáticamente: `CreatedBy` se conserva y `CreatedByUserId` permanece nulo hasta una conciliación explícita. Si faltan migraciones, detén el backend, realiza una revisión/backup y aplica la migración en una ventana controlada; no se ejecuta automáticamente en este escenario.
 
 El emisor sintético solo se activa al incluir `docker-compose.development.yml`; la configuración normal mantiene el emisor deshabilitado. Los tokens son efímeros de desarrollo, el frontend los guarda solo en memoria y no deben sustituir un IdP OIDC ni una clave gestionada en producción.
 
@@ -145,25 +119,6 @@ docker compose -f docker-compose.sqlite.yml up -d --build
 ```
 
 No ejecutes ambos Compose simultáneamente porque publican los mismos puertos. El archivo `docker-compose.sqlite.yml` usa `Database__InitializeSchema=false` para no migrar automáticamente el volumen SQLite histórico. Ninguna opción elimina o recrea el volumen existente.
-
-### Demo Docker aislada de autenticación
-
-La demo Docker usa un proyecto Compose, red, volumen, SQL Server y base separados de la configuración habitual. No apunta a `SupportTicketsApp` ni `EdenredTest`:
-
-```bash
-read -r -s MSSQL_SA_PASSWORD
-export MSSQL_SA_PASSWORD
-export JWT_SIGNING_KEY="${JWT_SIGNING_KEY:-$(openssl rand -base64 48)}"
-docker compose -f docker-compose.auth-demo.yml up -d --build
-```
-
-La contraseña debe definirse de forma segura en la terminal y no debe copiarse literalmente desde este ejemplo. La demo aplica las migraciones únicamente a `SupportTicketsAuthDemo_20261216` y publica:
-
-- Frontend: `http://127.0.0.1:4302/login`
-- API/Swagger: `http://127.0.0.1:5066/swagger`
-- SQL Server de demo: `127.0.0.1:1434`
-
-El frontend Docker compila `frontend/src/environments/environment.docker-demo.ts`, por lo que el navegador llama a `127.0.0.1:5066`; no usa el nombre interno `backend`. En la pantalla de acceso selecciona `Agente` o `Supervisor`. Para detener solo esta demo, conserva el volumen ejecutando `MSSQL_SA_PASSWORD=unused JWT_SIGNING_KEY=unused docker compose -f docker-compose.auth-demo.yml down`; no añadas `--volumes` si quieres conservar sus datos.
 
 La cadena de conexión SQL Server usa `Encrypt=True;TrustServerCertificate=True` solo para desarrollo local con el certificado no confiable del contenedor. En producción debe usarse un certificado validado y `TrustServerCertificate=False`. Las variables de entorno pueden quedar visibles en metadatos del contenedor; para producción deben sustituirse por Docker Secrets o un gestor de secretos.
 
@@ -202,7 +157,7 @@ Los POST/PUT reciben DTOs, no entidades completas. Todos los endpoints de ticket
 
 El middleware implementa errores estructurados 400/401/403/404/409/500, valida inputs y registra excepciones sin exponer trazas. El frontend presenta login local de desarrollo, logout, guard, manejo de 401/403, estados de carga/vacío/error y responsive. `npm test` cubre comportamientos principales y `npm run e2e` cubre Chromium con una API SQLite aislada. `npm audit` reporta vulnerabilidades transitivas de desarrollo; no se ejecutó `npm audit fix --force`. Antes de producción faltan la integración con el IdP corporativo, rotación/gestión productiva de secretos y una política formal de expiración/renovación.
 
-Para SQL Server, ejecutar con una herramienta compatible con `GO`, por ejemplo `sqlcmd -S <servidor> -d <base> -i db/01_schema.sql`, después `db/04_test_data.sql` y finalmente `db/02_queries.sql`. `EdenredTest` es la base de evaluación de scripts, separada de `SupportTicketsApp`, que usa la API. La migración `LinkUsersToAuthoredContent` es de EF y agrega `Users`/FK nullable conservando temporalmente `CreatedBy`; la inicialización enlaza autores históricos solo cuando existe una coincidencia única normalizada por `sub`, y deja sin FK los autores desconocidos, vacíos o ambiguos. La operación es idempotente y solo ocurre con `Database:InitializeData=true`. En esta revisión, `SupportTicketsApp` ya tenía ambas migraciones aplicadas; no se ejecutaron nuevas migraciones sobre bases existentes. `/db` sigue siendo el esquema SQL evaluable independiente.
+Para SQL Server, ejecutar con una herramienta compatible con `GO`, por ejemplo `sqlcmd -S <servidor> -d <base> -i db/01_schema.sql`, después `db/04_test_data.sql` y finalmente `db/02_queries.sql`. `EdenredTest` es la base de evaluación de scripts, separada de `SupportTicketsApp`, que usa la API. La migración `LinkUsersToAuthoredContent` es de EF y agrega `Users`/FK nullable conservando temporalmente `CreatedBy`; no atribuye automáticamente autores históricos por texto, email o coincidencia normalizada. La operación es idempotente. En esta revisión, `SupportTicketsApp` ya tenía ambas migraciones aplicadas; no se ejecutaron nuevas migraciones sobre bases existentes. `/db` sigue siendo el esquema SQL evaluable independiente.
 
 ## Prueba manual en Firefox
 
