@@ -1,0 +1,39 @@
+@startuml architecture-c4-frontend
+
+!include <C4/C4_Component>
+
+title Support Tickets - C4 componentes del frontend
+
+LAYOUT_WITH_LEGEND()
+
+Person_Ext(user, "Usuario", "Agente o supervisor.")
+Container_Ext(api, "API REST", ".NET 8", "Tickets, comentarios y autenticación JWT.")
+ContainerDb_Ext(e2eDb, "SQLite temporal", "SQLite", "Usado solo por E2E.")
+
+Container_Boundary(frontend, "Frontend Angular 20") {
+  Component(app, "AppComponent", "Angular standalone", "Layout principal, sesión visible y RouterOutlet.")
+  Component(router, "Angular Router", "Lazy routes", "Carga login, forbidden, listado y detalle.")
+  Component(authService, "AuthService", "Injectable", "Solicita token, decodifica claims y mantiene sesión en memoria.")
+  Component(guard, "authGuard", "CanActivateFn", "Protege las rutas de tickets.")
+  Component(interceptor, "authInterceptor", "HttpInterceptorFn", "Agrega Bearer y maneja 401/403.")
+  Component(authFeatures, "Auth features", "LoginComponent + ForbiddenComponent", "Login sintético y acceso denegado.")
+  Component(ticketFeatures, "Ticket features", "List + Detail", "Filtros, paginación, tickets y comentarios.")
+  Component(http, "HttpClient", "Angular HttpClient", "Transporta solicitudes REST.")
+}
+
+Rel(user, app, "Usa", "Browser")
+Rel(app, router, "Renderiza rutas")
+Rel(router, authFeatures, "Carga /login y /forbidden")
+Rel(router, guard, "Protege / y /tickets/:id")
+Rel(guard, authService, "Consulta sesión")
+Rel(authFeatures, authService, "Login/logout")
+Rel(ticketFeatures, http, "Solicita datos")
+Rel(http, interceptor, "Pasa por")
+Rel(interceptor, authService, "Obtiene token")
+Rel(authService, http, "Solicita token sintético")
+Rel(http, api, "REST + Bearer", "JSON/HTTPS")
+Rel(api, e2eDb, "Solo en ejecución E2E", "SQLite")
+
+SHOW_LEGEND()
+
+@enduml

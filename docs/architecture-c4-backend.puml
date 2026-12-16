@@ -1,0 +1,52 @@
+@startuml architecture-c4-backend
+
+!include <C4/C4_Component>
+
+title Support Tickets - C4 componentes del backend
+
+LAYOUT_WITH_LEGEND()
+
+Person_Ext(client, "Cliente HTTP", "Frontend, Postman o consumidor de la API.")
+ContainerDb_Ext(database, "SupportTicketsApp", "SQL Server + EF Core", "Persistencia principal.")
+ContainerDb_Ext(sqlite, "SQLite temporal", "SQLite", "Pruebas aisladas.")
+
+Container_Boundary(api, "SupportTickets.Api") {
+  Component(middleware, "ExceptionMiddleware", "ASP.NET Core middleware", "Convierte excepciones en respuestas HTTP seguras.")
+  Component(controllers, "Controllers", "ASP.NET Core MVC", "Expone AuthController y TicketsController.")
+  Component(authentication, "AuthenticationSetup", "JWT Bearer + Authorization", "Valida issuer, audience, firma, expiración y roles.")
+  Component(swagger, "SwaggerAuthorizationOperationFilter", "Swashbuckle", "Declara Bearer y respuestas 401/403 según [Authorize].")
+}
+
+Container_Boundary(application, "SupportTickets.Application") {
+  Component(service, "TicketService", "Application service", "Coordina casos de uso y mapea DTOs.")
+  Component(repositoryPort, "ITicketRepository", "Puerto de persistencia", "Abstrae consultas y cambios de datos.")
+}
+
+Container_Boundary(domain, "SupportTickets.Domain") {
+  Component(entities, "Ticket, Comment, User", "Entidades", "Estado y relaciones del dominio.")
+  Component(domainRules, "Reglas de dominio", "C#", "Valida transiciones y restricciones.")
+}
+
+Container_Boundary(infrastructure, "SupportTickets.Infrastructure") {
+  Component(repository, "TicketRepository", "EF Core", "Implementa ITicketRepository.")
+  Component(dbContext, "TicketsDbContext", "EF Core DbContext", "Mapea entidades y relaciones.")
+  Component(initializer, "DatabaseInitializer", "EF Core migrations", "Controla migraciones y seed según configuración.")
+}
+
+Rel(client, middleware, "Solicita recursos", "HTTP/JSON")
+Rel(middleware, authentication, "Procesa autenticación")
+Rel(authentication, controllers, "Autoriza acceso")
+Rel(client, swagger, "Consulta contrato", "OpenAPI")
+Rel(controllers, service, "Invoca casos de uso")
+Rel(service, repositoryPort, "Usa")
+Rel(service, entities, "Crea y aplica reglas")
+Rel(repositoryPort, repository, "Implementado por")
+Rel(repository, dbContext, "Consulta y persiste")
+Rel(dbContext, entities, "Mapea")
+Rel(initializer, dbContext, "Inicializa")
+Rel(dbContext, database, "Proveedor principal")
+Rel(dbContext, sqlite, "Proveedor alternativo")
+
+SHOW_LEGEND()
+
+@enduml

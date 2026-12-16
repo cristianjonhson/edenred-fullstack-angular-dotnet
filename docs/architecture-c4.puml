@@ -1,0 +1,35 @@
+@startuml architecture-c4
+
+!include <C4/C4_Container>
+
+title Support Tickets - C4 contexto y contenedores
+
+LAYOUT_WITH_LEGEND()
+
+Person(user, "Usuario de soporte", "Consulta y gestiona tickets según su rol.")
+
+System_Boundary(system, "Support Tickets") {
+  Container(frontend, "Frontend Angular", "Angular 20 + Nginx", "SPA responsive con login, rutas protegidas y gestión de tickets.")
+  Container(api, "API REST", ".NET 8 + ASP.NET Core", "JWT Bearer, autorización por roles, tickets, comentarios y Swagger.")
+  ContainerDb(database, "SupportTicketsApp", "SQL Server + EF Core", "Tickets, comentarios, usuarios y relaciones nuevas.")
+}
+
+System_Ext(idp, "IdP OIDC corporativo", "Proveedor de identidad para producción.")
+System_Ext(evaluation, "EdenredTest / scripts SQL", "Esquema de evaluación independiente de la API.")
+
+Rel(user, frontend, "Usa", "HTTP")
+Rel(frontend, api, "Consume REST y obtiene token sintético en Development/Test", "JSON/HTTPS")
+Rel(api, database, "Lee y escribe", "EF Core")
+Rel(api, idp, "Usará para autenticación real", "OIDC")
+Rel(evaluation, database, "No comparte conexión con la API", "Independiente")
+
+note right of api
+  El emisor sintético solo existe
+  en Development/Test.
+  Las operaciones protegidas
+  requieren JWT Bearer.
+end note
+
+SHOW_LEGEND()
+
+@enduml

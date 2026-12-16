@@ -28,12 +28,18 @@ describe("TicketListComponent", () => {
   let api: jasmine.SpyObj<TicketsService>;
 
   beforeEach(() => {
-    api = jasmine.createSpyObj<TicketsService>("TicketsService", ["list", "create"]);
+    api = jasmine.createSpyObj<TicketsService>("TicketsService", [
+      "list",
+      "create",
+    ]);
     api.list.and.returnValue(of(page([ticket])));
 
     TestBed.configureTestingModule({
       imports: [TicketListComponent],
-      providers: [provideRouter([]), { provide: TicketsService, useValue: api }],
+      providers: [
+        provideRouter([]),
+        { provide: TicketsService, useValue: api },
+      ],
     });
 
     fixture = TestBed.createComponent(TicketListComponent);
@@ -41,7 +47,9 @@ describe("TicketListComponent", () => {
   });
 
   it("renders a ticket returned by the service", () => {
-    expect(fixture.nativeElement.textContent).toContain("Portal access failure");
+    expect(fixture.nativeElement.textContent).toContain(
+      "Portal access failure",
+    );
     expect(fixture.nativeElement.textContent).toContain("High");
   });
 
@@ -79,7 +87,11 @@ describe("TicketListComponent", () => {
     fixture.detectChanges();
     expect(fixture.componentInstance.listError).toContain("HTTP 500");
 
-    (fixture.nativeElement.querySelector(".error-state button") as HTMLButtonElement).click();
+    (
+      fixture.nativeElement.querySelector(
+        ".error-state button",
+      ) as HTMLButtonElement
+    ).click();
     fixture.detectChanges();
     expect(fixture.componentInstance.listError).toBe("");
     expect(fixture.componentInstance.data?.items.length).toBe(1);
@@ -90,6 +102,8 @@ describe("TicketListComponent", () => {
 
     fixture.componentInstance.load();
 
-    expect(fixture.componentInstance.listError).toBe("Revisa los datos ingresados.");
+    expect(fixture.componentInstance.listError).toBe(
+      "Revisa los datos ingresados.",
+    );
   });
 });

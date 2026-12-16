@@ -1,4 +1,6 @@
 export const environment = {
   production: false,
-  apiUrl: "http://localhost:5055",
+  apiUrl:
+    (globalThis as typeof globalThis & { __SUPPORT_TICKETS_API_URL__?: string })
+      .__SUPPORT_TICKETS_API_URL__ ?? "http://localhost:5055",
 };

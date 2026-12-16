@@ -1,0 +1,74 @@
+@startuml architecture-support-tickets
+
+title Support Tickets - arquitectura actual
+
+skinparam backgroundColor #F7FAF9
+skinparam shadowing false
+skinparam componentStyle rectangle
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam ArrowColor #315B63
+skinparam BorderColor #315B63
+skinparam PackageBorderColor #315B63
+skinparam DatabaseBorderColor #315B63
+skinparam actorStyle awesome
+
+actor "Usuario" as user
+
+node "Equipo local" as workstation {
+  node "Navegador" as browser {
+    component "Angular 20\nstandalone UI" as frontend
+    component "AuthService\ntoken en memoria" as auth
+  }
+
+  package "Docker Compose" as compose {
+    component "Nginx\nfrontend :8080" as nginx
+
+    package "ASP.NET Core API :5055" as api {
+      component "Controllers\nREST /api" as controllers
+      component "Application\nTicketService + DTOs" as application
+      component "Domain\nreglas Ticket/Comment/User" as domain
+      component "Authentication\nJWT Bearer + roles" as authentication
+      component "Infrastructure\nEF Core + inicializador" as infrastructure
+    }
+
+    database "SQL Server\nSupportTicketsApp" as sql
+    storage "supporttickets-sqlserver-data\nvolumen persistente" as volume
+  }
+}
+
+database "SQLite temporal\nunitarias y E2E" as sqlite
+database "EdenredTest\n/scripts SQL evaluables" as evaluation
+cloud "IdP OIDC corporativo\npendiente para producción" as idp
+
+user --> browser : HTTP
+browser --> nginx : localhost:8080
+nginx --> frontend : sirve SPA compilada
+frontend --> auth : login / logout
+auth --> authentication : token de Development/Test
+frontend --> controllers : REST + Bearer
+controllers --> application : comandos y consultas
+application --> domain : reglas de negocio
+application --> infrastructure : persistencia
+authentication --> infrastructure : resuelve User por Subject
+infrastructure --> sql : EF Core / SQL Server
+sql --> volume : datos persistentes
+infrastructure ..> sqlite : proveedor alternativo\nen pruebas aisladas
+evaluation ..> infrastructure : independiente\nno recibe migraciones EF
+authentication ..> idp : integración futura\nproducción
+
+note right of authentication
+  El emisor sintético y el endpoint
+  /api/auth/development-token solo
+  se habilitan en Development/Test.
+  Producción debe usar un IdP OIDC.
+end note
+
+note bottom of infrastructure
+  Database:InitializeSchema controla migraciones.
+  Database:InitializeData controla seed.
+  Los autores históricos conservan CreatedBy;
+  CreatedByUserId queda nulo sin conciliación explícita.
+end note
+
+@enduml

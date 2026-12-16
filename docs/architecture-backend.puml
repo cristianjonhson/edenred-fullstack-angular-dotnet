@@ -1,0 +1,77 @@
+@startuml architecture-backend
+
+title Support Tickets - arquitectura interna del backend
+
+skinparam backgroundColor #F7FAF9
+skinparam shadowing false
+skinparam componentStyle rectangle
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam ArrowColor #315B63
+skinparam BorderColor #315B63
+skinparam PackageBorderColor #315B63
+skinparam DatabaseBorderColor #315B63
+
+actor "Cliente HTTP" as client
+
+node "SupportTickets.Api\nASP.NET Core :5055" as api {
+  component "Middleware de excepciones" as middleware
+  component "AuthController\nTicketsController" as controllers
+  component "JWT Bearer\npolíticas de rol" as auth
+  component "Swagger/OpenAPI\nBearer + OperationFilter" as swagger
+}
+
+package "SupportTickets.Application" as application {
+  component "ITicketService" as serviceContract
+  component "TicketService\ncasos de uso + DTOs" as service
+  interface "ITicketRepository" as repositoryContract
+}
+
+package "SupportTickets.Domain" as domain {
+  component "Ticket" as ticket
+  component "Comment" as comment
+  component "User + UserRole" as user
+  component "Reglas de transición\ny restricciones" as rules
+}
+
+package "SupportTickets.Infrastructure" as infrastructure {
+  component "TicketRepository" as repository
+  component "TicketsDbContext" as dbcontext
+  component "DatabaseInitializer" as initializer
+  component "EF Core migrations" as migrations
+}
+
+database "SQL Server\nSupportTicketsApp" as sql
+database "SQLite\npruebas aisladas" as sqlite
+
+client --> middleware : HTTP / JSON
+middleware --> auth : autentica antes del controlador
+middleware --> controllers : request autorizado
+client --> swagger : consulta OpenAPI / Swagger UI
+swagger --> auth : documenta Bearer según [Authorize]
+controllers --> serviceContract : invoca casos de uso
+serviceContract <|.. service
+service --> domain : crea y aplica reglas
+service --> repositoryContract : abstrae persistencia
+repositoryContract <|.. repository
+repository --> dbcontext : consultas y cambios
+dbcontext --> domain : mapea entidades
+initializer --> migrations : aplica según configuración
+initializer --> dbcontext : seed idempotente
+dbcontext --> sql : proveedor principal
+dbcontext ..> sqlite : proveedor alternativo
+
+note right of auth
+  Valida issuer, audience, firma,
+  expiración y rol.
+  Agent: lectura/escritura permitida.
+  Supervisor: cambios de estado.
+end note
+
+note bottom of initializer
+  InitializeSchema controla migraciones.
+  InitializeData controla seed.
+  No vincula autores históricos automáticamente.
+end note
+
+@enduml

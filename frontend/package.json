@@ -5,7 +5,8 @@
   "scripts": {
     "start": "ng serve",
     "build": "ng build",
-    "test": "ng test --watch=false --browsers=ChromeHeadless"
+    "test": "ng test --watch=false --browsers=ChromeHeadless",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@angular/animations": "20.3.36",
@@ -24,6 +25,7 @@
     "@angular-devkit/build-angular": "20.3.43",
     "@angular/cli": "20.3.43",
     "@angular/compiler-cli": "20.3.36",
+    "@playwright/test": "1.49.1",
     "@types/jasmine": "~5.1.0",
     "jasmine-core": "~5.7.0",
     "karma": "~6.4.0",

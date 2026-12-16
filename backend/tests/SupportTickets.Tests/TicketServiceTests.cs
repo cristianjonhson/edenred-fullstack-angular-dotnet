@@ -34,7 +34,7 @@ public sealed class TicketServiceTests
     [Fact]
     public async Task ChangeStatus_advances_ticket_and_saves()
     {
-        var ticket = new Ticket("Valid title", "A sufficiently long description", TicketPriority.Low, "user@test");
+        var ticket = new Ticket("Valid title", "A sufficiently long description", TicketPriority.Low, TestUser());
         repository.Setup(x => x.GetAsync(ticket.Id, It.IsAny<CancellationToken>())).ReturnsAsync(ticket);
 
         var result = await service.ChangeStatusAsync(
@@ -49,7 +49,7 @@ public sealed class TicketServiceTests
     [Fact]
     public async Task ChangeStatus_rejects_invalid_transition_without_saving()
     {
-        var ticket = new Ticket("Valid title", "A sufficiently long description", TicketPriority.Low, "user@test");
+        var ticket = new Ticket("Valid title", "A sufficiently long description", TicketPriority.Low, TestUser());
         repository.Setup(x => x.GetAsync(ticket.Id, It.IsAny<CancellationToken>())).ReturnsAsync(ticket);
 
         await Assert.ThrowsAsync<InvalidStatusTransitionException>(() => service.ChangeStatusAsync(
@@ -70,4 +70,6 @@ public sealed class TicketServiceTests
 
         Assert.Contains(id.ToString(), exception.Message);
     }
+
+    private static User TestUser() => new("test-user", "user@test", "Test User", UserRole.Agent);
 }

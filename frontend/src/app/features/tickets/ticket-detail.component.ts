@@ -11,6 +11,7 @@ import {
   TicketStatus,
 } from "../../core/models";
 import { TicketsService } from "../../core/tickets.service";
+import { AuthService } from "../../core/auth.service";
 @Component({
   standalone: true,
   imports: [CommonModule, RouterLink, ReactiveFormsModule],
@@ -18,6 +19,7 @@ import { TicketsService } from "../../core/tickets.service";
 })
 export class TicketDetailComponent {
   private api = inject(TicketsService);
+  auth = inject(AuthService);
   private route = inject(ActivatedRoute);
   private fb = inject(FormBuilder);
   id = this.route.snapshot.paramMap.get("id")!;

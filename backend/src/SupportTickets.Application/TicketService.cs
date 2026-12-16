@@ -25,13 +25,14 @@ public sealed class TicketService(ITicketRepository repository, ILogger<TicketSe
 
     public async Task<TicketResponse> CreateAsync(
         CreateTicketRequest request,
-        string user,
+        AuthenticatedUser identity,
         CancellationToken ct)
     {
+        var user = await repository.GetOrCreateUserAsync(identity, ct);
         var ticket = new Ticket(request.Title.Trim(), request.Description.Trim(), request.Priority, user);
         await repository.AddAsync(ticket, ct);
         await repository.SaveAsync(ct);
-        logger.LogInformation("Created ticket {TicketId} by {User}", ticket.Id, user);
+        logger.LogInformation("Created ticket {TicketId} by subject {Subject}", ticket.Id, identity.Subject);
         return Map(ticket);
     }
 
@@ -61,10 +62,11 @@ public sealed class TicketService(ITicketRepository repository, ILogger<TicketSe
     public async Task<CommentResponse> AddCommentAsync(
         Guid id,
         CreateCommentRequest request,
-        string user,
+        AuthenticatedUser identity,
         CancellationToken ct)
     {
         _ = await Required(id, ct);
+        var user = await repository.GetOrCreateUserAsync(identity, ct);
         var comment = new Comment(id, request.Text.Trim(), user);
         await repository.AddCommentAsync(comment, ct);
         await repository.SaveAsync(ct);
