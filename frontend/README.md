@@ -27,9 +27,9 @@ Cliente web Angular 20 para la aplicación Support Tickets. Se ejecuta como SPA 
 
 ## Arquitectura
 
-![Arquitectura del frontend Angular](../docs/architecture-frontend.png)
+![Componentes C4 del frontend Angular](../docs/architecture-c4-frontend.png)
 
-Fuente editable: [`../docs/architecture-frontend.puml`](../docs/architecture-frontend.puml).
+Fuente editable: [`../docs/architecture-c4-frontend.puml`](../docs/architecture-c4-frontend.puml). El diagrama técnico adicional está en [`../docs/architecture-frontend.puml`](../docs/architecture-frontend.puml).
 
 El `Router` carga las features de forma lazy. `AuthGuard` protege las rutas de tickets, `AuthService` mantiene el token y los claims en memoria, y `authInterceptor` agrega el Bearer a las solicitudes y transforma respuestas `401/403` en navegación. La autorización real siempre se valida en la API; ocultar controles en la interfaz no sustituye la política del backend.
 

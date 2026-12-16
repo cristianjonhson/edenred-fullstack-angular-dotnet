@@ -32,21 +32,17 @@ El proyecto usa .NET 8 porque es la versión indicada específicamente para el b
 
 ## Arquitectura
 
-![Arquitectura actual de Support Tickets](docs/architecture-support-tickets.png)
-
 ### Vista C4
 
 ![Diagrama C4 de Support Tickets](docs/architecture-c4.png)
 
 Fuente: [`docs/architecture-c4.puml`](docs/architecture-c4.puml).
 
-### Vista técnica detallada
+Los detalles por etapa están documentados en los README específicos:
 
-![Arquitectura interna del backend](docs/architecture-backend.png)
-
-Fuente: [`docs/architecture-backend.puml`](docs/architecture-backend.puml).
-
-El diagrama técnico general está en [`docs/architecture-support-tickets.puml`](docs/architecture-support-tickets.puml).
+- [`backend/README.md`](backend/README.md): componentes internos de la API y persistencia.
+- [`frontend/README.md`](frontend/README.md): componentes Angular, rutas, sesión e interceptores.
+- [`docs/architecture-support-tickets.puml`](docs/architecture-support-tickets.puml): vista técnica completa.
 
 En la ejecución Docker, Nginx sirve el SPA Angular en `localhost:8080`, la API escucha en `localhost:5055` y la API se conecta internamente al SQL Server de Compose. La base principal es `SupportTicketsApp`; `EdenredTest` y los scripts de `/db` permanecen fuera del flujo de conexión de la API.
 
