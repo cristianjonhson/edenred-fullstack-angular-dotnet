@@ -1,4 +1,4 @@
--- Dialecto SQL Server. La aplicación práctica usa SQLite de forma independiente.
+-- Dialecto SQL Server. La aplicación práctica usa SQL Server como proveedor principal y SQLite como alternativa aislada.
 CREATE TABLE dbo.[User]
 (
     Id          UNIQUEIDENTIFIER NOT NULL
