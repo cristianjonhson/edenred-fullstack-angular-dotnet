@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging.Abstractions;
 using SupportTickets.Api;
@@ -25,9 +26,10 @@ public sealed class ExceptionMiddlewareTests
 
         Assert.Equal(StatusCodes.Status500InternalServerError, context.Response.StatusCode);
         Assert.Equal("application/problem+json", context.Response.ContentType);
-        Assert.Contains("\"title\":\"Internal server error\"", body);
-        Assert.Contains("\"status\":500", body);
-        Assert.Contains("An unexpected error occurred.", body);
+        using var json = JsonDocument.Parse(body);
+        Assert.Equal("Error interno del servidor", json.RootElement.GetProperty("title").GetString());
+        Assert.Equal(500, json.RootElement.GetProperty("status").GetInt32());
+        Assert.Equal("Ocurrió un error inesperado.", json.RootElement.GetProperty("detail").GetString());
         Assert.DoesNotContain("database password should not leak", body);
         Assert.DoesNotContain("InvalidOperationException", body);
     }

@@ -43,7 +43,7 @@ public sealed class ApiAuthorizationTests
             using (var invalidJson = JsonDocument.Parse(await invalid.Content.ReadAsStringAsync()))
             {
                 Assert.Equal(400, invalidJson.RootElement.GetProperty("status").GetInt32());
-                Assert.Equal("Bad request", invalidJson.RootElement.GetProperty("title").GetString());
+                Assert.Equal("Solicitud inválida", invalidJson.RootElement.GetProperty("title").GetString());
                 Assert.True(invalidJson.RootElement.TryGetProperty("errors", out _));
                 Assert.True(invalidJson.RootElement.TryGetProperty("traceId", out _));
             }

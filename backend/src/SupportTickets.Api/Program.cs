@@ -18,9 +18,9 @@ builder.Services.AddControllers()
             var problem = new ValidationProblemDetails(context.ModelState)
             {
                 Type = "https://httpstatuses.com/400",
-                Title = "Bad request",
+                Title = "Solicitud inválida",
                 Status = StatusCodes.Status400BadRequest,
-                Detail = "One or more validation errors occurred.",
+                Detail = "Se produjeron uno o más errores de validación.",
                 Instance = context.HttpContext.Request.Path,
             };
             problem.Extensions["traceId"] = context.HttpContext.TraceIdentifier;

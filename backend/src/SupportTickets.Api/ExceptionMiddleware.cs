@@ -16,9 +16,9 @@ public sealed class ExceptionMiddleware(RequestDelegate next, ILogger<ExceptionM
         {
             var (status, title) = exception switch
             {
-                NotFoundException => (404, "Resource not found"),
-                InvalidStatusTransitionException => (409, "Conflict"),
-                _ => (500, "Internal server error")
+                NotFoundException => (404, "Recurso no encontrado"),
+                InvalidStatusTransitionException => (409, "Conflicto"),
+                _ => (500, "Error interno del servidor")
             };
 
             if (status == 500)
@@ -31,7 +31,7 @@ public sealed class ExceptionMiddleware(RequestDelegate next, ILogger<ExceptionM
                 type = $"https://httpstatuses.com/{status}",
                 title,
                 status,
-                detail = status == 500 ? "An unexpected error occurred." : exception.Message,
+                detail = status == 500 ? "Ocurrió un error inesperado." : exception.Message,
                 traceId = context.TraceIdentifier
             }));
         }

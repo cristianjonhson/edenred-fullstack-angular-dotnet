@@ -76,7 +76,7 @@ public sealed class DevelopmentTokenIssuer(AuthOptions options)
     public string Issue(string profileName)
     {
         if (!options.DevelopmentUsers.TryGetValue(profileName, out var profile))
-            throw new KeyNotFoundException("Unknown development user profile.");
+        throw new KeyNotFoundException("El perfil de usuario de desarrollo no existe.");
 
         var claims = new[]
         {

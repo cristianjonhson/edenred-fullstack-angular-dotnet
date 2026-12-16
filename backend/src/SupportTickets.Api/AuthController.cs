@@ -13,12 +13,12 @@ public sealed class AuthController(
     public sealed record DevelopmentTokenRequest(string Profile);
     public sealed record TokenResponse(string AccessToken, string TokenType, int ExpiresIn);
 
-    /// <summary>Issues a synthetic local JWT only in Development/Test environments.</summary>
+    /// <summary>Emite un JWT local sintético solo en entornos Development/Test.</summary>
     [AllowAnonymous]
     [HttpPost("development-token")]
     [ProducesResponseType(typeof(TokenResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public ActionResult<TokenResponse> DevelopmentToken(DevelopmentTokenRequest request)
     {
         if (!(environment.IsDevelopment() || environment.IsEnvironment("Test")) || !options.DevelopmentIssuerEnabled || issuer is null)
@@ -30,7 +30,7 @@ public sealed class AuthController(
         }
         catch (KeyNotFoundException)
         {
-            return BadRequest(new { error = "Unknown development user profile." });
+            return BadRequest(new { error = "El perfil de usuario de desarrollo no existe." });
         }
     }
 }

@@ -1,5 +1,7 @@
 using System.Reflection;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.OpenApi.Any;
 using Microsoft.OpenApi.Models;
 using Swashbuckle.AspNetCore.SwaggerGen;
 
@@ -34,11 +36,38 @@ public sealed class SwaggerAuthorizationOperationFilter : IOperationFilter
 
         operation.Responses.TryAdd("401", new OpenApiResponse
         {
-            Description = "Authentication is required or the bearer token is invalid.",
+            Description = "Se requiere autenticación o el token Bearer no es válido.",
+            Content = ProblemContent(context, 401, "La autenticación falló."),
         });
         operation.Responses.TryAdd("403", new OpenApiResponse
         {
-            Description = "The authenticated user does not have the required role.",
+            Description = "El usuario autenticado no tiene el rol requerido.",
+            Content = ProblemContent(context, 403, "El usuario autenticado no tiene permiso para realizar esta operación."),
+        });
+        operation.Responses.TryAdd("500", new OpenApiResponse
+        {
+            Description = "Ocurrió un error inesperado en el servidor.",
+            Content = ProblemContent(context, 500, "Ocurrió un error inesperado."),
         });
     }
+
+    private static Dictionary<string, OpenApiMediaType> ProblemContent(
+        OperationFilterContext context,
+        int status,
+        string exampleDetail)
+        => new()
+        {
+            ["application/problem+json"] = new OpenApiMediaType
+            {
+                Schema = context.SchemaGenerator.GenerateSchema(typeof(ProblemDetails), context.SchemaRepository),
+                Example = new OpenApiObject
+                {
+                    ["type"] = new OpenApiString($"https://httpstatuses.com/{status}"),
+                    ["title"] = new OpenApiString("Problema"),
+                    ["status"] = new OpenApiInteger(status),
+                    ["detail"] = new OpenApiString(exampleDetail),
+                    ["traceId"] = new OpenApiString("00-example-trace-id"),
+                },
+            },
+        };
 }

@@ -135,7 +135,7 @@ public sealed class Comment
 }
 
 public sealed class InvalidStatusTransitionException(TicketStatus current, TicketStatus requested)
-    : Exception($"Invalid status transition from {current} to {requested}.")
+    : Exception($"La transición de estado de {current} a {requested} no está permitida.")
 {
     public TicketStatus Current { get; } = current;
     public TicketStatus Requested { get; } = requested;

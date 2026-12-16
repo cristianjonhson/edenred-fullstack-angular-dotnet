@@ -49,8 +49,10 @@ public sealed class SwaggerOpenApiTests
         var responses = operation.GetProperty("responses");
         Assert.True(responses.TryGetProperty("401", out var unauthorized));
         Assert.True(responses.TryGetProperty("403", out var forbidden));
-        Assert.False(unauthorized.TryGetProperty("content", out _));
-        Assert.False(forbidden.TryGetProperty("content", out _));
+        Assert.True(unauthorized.TryGetProperty("content", out var unauthorizedContent));
+        Assert.True(forbidden.TryGetProperty("content", out var forbiddenContent));
+        Assert.True(unauthorizedContent.TryGetProperty("application/problem+json", out _));
+        Assert.True(forbiddenContent.TryGetProperty("application/problem+json", out _));
     }
 
     private sealed class SwaggerApiFactory(string database) : WebApplicationFactory<Program>
